@@ -50,6 +50,19 @@ TEMPLATES: dict[str, str] = {
         "प्रतिदिन ₹{late_fee} विलंब शुल्क लगेगा।"
     ),
     "MECHANIC_ALERT": "{machine} खराब: {description}. जगह: {village}. जल्दी देखें।",
+    "REMINDER_1": (
+        "नमस्ते {farmer_name}, बिल {invoice_no} की देय तिथि {due_date} थी। "
+        "आपका ₹{balance_due} बकाया है। कृपया समय पर भुगतान करें।"
+    ),
+    "REMINDER_2": (
+        "नमस्ते {farmer_name}, बिल {invoice_no} पर आपका ₹{balance_due} बकाया अब भी है "
+        "(देय तिथि {due_date})। कृपया जल्द भुगतान करें।"
+    ),
+    "REMINDER_3": (
+        "नमस्ते {farmer_name}, बिल {invoice_no} की ₹{balance_due} बकाया राशि कई दिनों से "
+        "लंबित है (देय तिथि {due_date})। कृपया तुरंत भुगतान करें, अन्यथा आगे की बुकिंग "
+        "रोकी जा सकती है।"
+    ),
 }
 
 

@@ -1,6 +1,6 @@
 # PROGRESS (agents update after every task)
 
-Last updated: 2026-12-19 (PB: operations, tools, maintenance done)
+Last updated: 2026-12-19 (PC: billing engine done; notifications worker + reporting/seed next)
 
 ## Module owners
 - **A (lead)**: `common`, `accounts`, `farmers`, `catalog`, `scheduling` (allocator, race test, group/weather/priority) · `reporting`
@@ -44,10 +44,16 @@ Last updated: 2026-12-19 (PB: operations, tools, maintenance done)
 - **Fuel**: `record_fuel` writes all fields consumed by `v_fuel_anomalies`; `operations.selectors.fuel_anomalies` reader ready for C's reporting view/endpoint.
 - **Tests**: `apps/maintenance/tests/test_t7_maintenance.py` (13 new tests: threshold boundaries, hard-stop exclusion, service record updates, breakdown cancel/requeue/outbox/resolve/re-plan, PART_WAITING, API flows/permissions, parts CRUD + low stock, concurrent part use one winner + stock never negative, subsidy/loans, PB template placeholders) + existing DB constraint tests. Full `make check` green (222 tests).
 
+## Done (PC: billing engine, branch `feat/billing-engine`)
+- **billing services**: replaced PB stub with full `price_job` (HOUR rounding 0.25 + min 1 h via AppSetting, ACRE/final-area precedence, flat/day, idle billable overrides + ₹0 transparency line, ROUND_HALF_UP line rounding, group resolution with inclusive validity + latest `valid_from` precedence, total = Σ lines); `create_invoice_for_job` / `create_invoice_for_checkout` (DB `invoice_no_seq` `DAR-YYYY-NNNNNN`, due date = issue + `INVOICE_DUE_DAYS`, natural idempotency, DUES ledger row); `record_payment` (idempotent UUID key replay, invoice row lock `FOR UPDATE`, `0 < amount ≤ outstanding`, UPI reference required, `OVERPAYMENT` 422, Payment + DUES −amount ledger, status UNPAID→PARTIAL→PAID); ledger services (`record_ledger_entry`, reversing `record_ledger_adjustment` with reason≥10 + audit, balances) and `farmer_statement`; deposits (`record_deposit_received`, `apply_deposit_to_invoice`, DEPOSIT ledger nets zero); `record_operator_time`, `mark_operator_paid`; `send_invoice_reminder` + `run_invoice_reminder_scan` (levels 1/2/3 at due/+7/+21, `Reminder` UNIQUE + outbox dedupe `reminder:{invoice_pk}:{level}`); `REMINDER_1/2/3` Hindi templates added.
+- **selectors**: `resolve_rate` (group vs base single source), invoice list/balance helpers with prefetch, `farmer_statement`, `receivables` aging buckets (0–30/31–60/60+) by village/farmer, `operator_pay`, reminder scan selector.
+- **API (`/api/v1`)**: `GET /invoices`, `GET /invoices/{id}`, `POST /invoices/{id}/send-reminder`, `POST /payments`, `GET /receivables?group_by=`, `GET /operators/{id}/pay?period=`, `POST /operators/{id}/pay/mark-paid`; farmer invoice ownership isolation (T10), OWNER/MANAGER staff guards.
+- **Tests**: `test_t3_pricing.py` (T3), `test_t4_ledger.py` (T4 ledger identity + immutable trigger + deposit lifecycle), `test_t8_payments.py` (T8 partial/overpay/idempotent retry + concurrent payment threads one winner + same-key concurrency), `test_billing_api.py` (API flow, role/ownership, receivables aging, reminder levels idempotency, operator pay). Full `make check` green (247 tests); `docs/modules/billing.md` written.
+
 ## In progress / Next
 - **A (PA)**: finish PA slice commits/push on `feat/scheduling-core`; then reporting module wiring with C.
 - **B (PB)**: all PB backend slices done on `feat/operations-jobs` → `feat/tools-checkout` → `feat/maintenance-breakdown`; wire C's real billing/notifications services when merged and keep `v_fuel_anomalies` in sync with C's reporting view.
-- **C (PC)**: `billing` pricing/invoice/payment/ledger services, `notifications` templates + outbox + `run_worker`, reporting views real SQL + dashboard/CSV, seed farmers/history/scenarios.
+- **C (PC)**: billing engine done (`feat/billing-engine`); next `feat/notifications-worker` (templates English fallback, ConsoleSender, `run_worker` SKIP LOCKED/backoff/heartbeat/scans, `/outbox` endpoints), then `feat/reporting-seed` (real SQL views, reports APIs, seed farmers/history/scenarios).
 - **D (PD)**: frontend scaffold (Vite+React+TS+Tailwind+shadcn), login, layout, api client from `make api-types`, operator PWA + Dexie offline queue.
 - **Everyone**: create `feat/<module>-<what>` branch off `main`, PR with review, ≥10 commits each.
 - **Human**: add GitHub remote, push `main`, add `temo-odoo` as collaborator, share repo URL with team.
