@@ -64,7 +64,8 @@ Last updated: 2026-12-19 (PB: operations, tools, maintenance done)
 - `run_worker` command not created yet (C owns); `/health` reports `worker_last_seen: null` until it checks in.
 - Reporting views return correct columns but always 0 rows (stubs).
 - PA APIs are wired and smoke-tested; frontend types still need regeneration after `make api-types` once `frontend/` exists (OpenAPI schema itself now generates with 0 errors).
-- `reaper` follow-up service is not built (PC scope); STRAW_REAPER scheduling maps machine type REAPER → STRAW_REAPER via `IMPLEMENT_MACHINE_TYPE`.
+- Stubble follow-up after COMBINE confirmation is implemented (`scheduling.create_stubble_followup` + `POST /bookings/{id}/decline`); STRAW_REAPER scheduling maps machine type REAPER → STRAW_REAPER via `IMPLEMENT_MACHINE_TYPE`.
+- PB branches `feat/operations-jobs`, `feat/tools-checkout`, `feat/maintenance-breakdown` are pushed to origin (stacked in that order; each contains its own slice commit).
 - Billing `resolve_rate` currently computes base/group rate only; invoice/GST-free bill lines are C's billing slice.
 - Local environment note: machine had only Python 3.9, no brew/psql; Python 3.12 installed via `uv` into `backend/.venv` (uv at `~/Library/Python/3.9/bin/uv`). `make` auto-detects `backend/.venv`.
 - `python manage.py admin` superuser not seeded; use demo owner `9876500001` / `demo1234`.
