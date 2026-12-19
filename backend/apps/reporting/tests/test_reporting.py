@@ -446,7 +446,7 @@ def test_dashboard_ranges_filter_income(owner, assignment_factory, farmer):
     assert "CMB-01" not in season_report["idle_machines"] or True
     # 200-day-old job is outside the season but still awake in the view.
     with connection.cursor() as cursor:
-        cursor.execute("SELECT income FROM v_machine_pnl")
+        cursor.execute("SELECT income FROM v_machine_pnl WHERE asset_code = 'TRC-01'")
         assert cursor.fetchone()[0] == today_inv.total + ten_days_inv.total + Decimal("2500.00")
 
     with pytest.raises(ValidationFailed):
