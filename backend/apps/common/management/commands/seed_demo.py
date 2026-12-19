@@ -422,11 +422,39 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options) -> None:
+        from apps.common.management.commands._seed_scenarios import (
+            seed_farmers_and_groups,
+            seed_history,
+            seed_scenarios,
+        )
+
         summary = seed_reference_data()
+        small = bool(options["small"])
+        users = {u.phone: u for u in User.objects.all()}
+        villages = list(Village.objects.order_by("id"))
+        services = {s.code: s for s in ServiceType.objects.all()}
+        farmers, fields_by_farmer, groups = seed_farmers_and_groups(
+            villages, services, count=120 if small else 1200
+        )
+        hist = seed_history(
+            owner=users["9876500001"],
+            mechanic=users["9876500003"],
+            farmers=farmers,
+            fields_by_farmer=fields_by_farmer,
+            services=services,
+            job_count=60 if small else 240,
+        )
+        seed_scenarios(
+            owner=users["9876500001"],
+            manager=users["9876500002"],
+            mechanic=users["9876500003"],
+            farmers=farmers,
+            fields_by_farmer=fields_by_farmer,
+            services=services,
+            groups=groups,
+        )
+        summary["farmers"] = len(farmers)
+        summary["groups"] = len(groups)
+        summary.update(hist)
         parts = ", ".join(f"{k}={v}" for k, v in summary.items())
         self.stdout.write(self.style.SUCCESS(f"seed_demo done: {parts}"))
-        if not options["small"]:
-            self.stdout.write(
-                "farmers/groups/history/scenarios: delegated to PA (farmers) and "
-                "PC (history) — see docs/PROGRESS.md"
-            )
