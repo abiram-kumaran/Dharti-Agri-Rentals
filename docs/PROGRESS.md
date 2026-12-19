@@ -27,8 +27,11 @@ Last updated: 2026-12-19 (P0 bootstrap)
 - **Human**: add GitHub remote, push `main`, add `temo-odoo` as collaborator, share repo URL with team.
 
 ## Blocked
-- **Push**: repo has no git remote yet; local commits on `main` are ready. Human must create the GitHub repo, add `temo-odoo`, then `git remote add origin <url> && git push -u origin main`.
+- **Human action**: add GitHub user `temo-odoo` (Tejas Modi, evaluator) as a collaborator on `https://github.com/abiram-kumaran/Dharti-Agri-Rentals`, and share the repo URL with the team.
 - **Git identity**: none was configured on this machine; repo-local identity set to `Abiram Kumaran <abiram.kumaran@users.noreply.github.com>` (change with `git config user.name/email` if needed; history not rewritten).
+
+## Pushed
+- `main` pushed to `origin` = `https://github.com/abiram-kumaran/Dharti-Agri-Rentals.git` (P0 bootstrap commits).
 
 ## Known gaps / notes
 - Seed P0 has **no farmers/groups/history/scenarios** yet (delegated: PA for farmers/groups, PC for history/scenarios). `--small` currently produces the same reference data.
