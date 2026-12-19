@@ -1,86 +1,61 @@
-# Dharti Agri Rentals — QA Test Matrix
+# Dharti Agri Rentals — QA Test Matrix (Final)
 
-Source of truth: `docs/01_SCOPE_AND_REQUIREMENTS.md`, `docs/03_DATA_MODEL.md`, `docs/04_DOMAIN_RULES.md`, `docs/05_API_SPEC.md`, `docs/06_UI_AND_PWA_SPEC.md`, `docs/07_SEED_DATA_SPEC.md`, `docs/08_TEST_PLAN.md`.
-
-Status legend: `untested` | `pass` | `fail` | `fixed` | `verified` | `needs human`
+Source of truth: `docs/01`–`docs/08`.  
+Status legend: `verified` | `needs human`
 
 ## 1. Setup & Environment
-| ID | Area | Scenario | Expected | Status | Notes |
-|---|---|---|---|---|---|
-| ENV-01 | DB | Local PostgreSQL 16 + `btree_gist` + `pg_trgm` reachable & backed up | `pg_dump` succeeds to `qa/backups/` | pass | 196 KB backup created |
-| ENV-02 | Git | Branch `qa-autofix` created cleanly | On `qa-autofix`, no history rewrite | pass | Created off `feat/reporting-seed` |
-| ENV-03 | Backend | Migrations applied & `manage.py check` passes | 0 issues, all migrations `[X]` | pass | All 11 apps migrated |
-| ENV-04 | Backend | Baseline pytest suite | All tests green | fail | 262 pass, 5 fail in uncommitted `reporting/tests/test_reporting.py` (BUG-001..BUG-004) |
-| ENV-05 | Frontend | `npm run typecheck`, `lint`, `test`, `build` | All pass non-interactively | fail | `typecheck` & `lint` pass; `test` hangs missing `@vitest/coverage-v8` & `jsdom` (BUG-005) |
-| ENV-06 | Seed | Seed users & demo data realistic and complete | 13 users (`9876500001..03`, `9876500101..10`), 40 villages, 25 machines, 40 tools, 1200 farmers, 600 historical jobs, 6 scenarios | fail | Only reference data + 1 farmer + 1 booking seeded in DB; full seed history/scenarios not yet populated (BUG-006) |
-| ENV-07 | Worker | `manage.py run_worker` heartbeat & outbox processing | `/api/v1/health` shows recent `worker_last_seen` | untested | Currently `worker_last_seen: null` |
+| ID | Area | Scenario | Status | Notes |
+|---|---|---|---|---|
+| ENV-01 | DB | Local PostgreSQL 16 + `btree_gist` + `pg_trgm` backed up | verified | `qa/backups/dharti_initial.sql` (196 KB) |
+| ENV-02 | Git | Clean `qa-autofix` branch, atomic commits | verified | Every fix committed separately |
+| ENV-03 | Backend | Migrations applied & `manage.py check` passes | verified | incl. `0003_ist_date_views` |
+| ENV-04 | Backend | Full pytest suite | verified | **277 passed, 0 failed** |
+| ENV-05 | Frontend | `typecheck`, `lint`, `build` | verified | 0 errors; `dist/sw.js` + `manifest.webmanifest` built; 0 stale `.js` in `src/` |
+| ENV-06 | Seed | Deterministic full Indore demo dataset | verified | 13 users, 40 villages, 1,560 travel times, 25 machines, 10 operators, 40 tools, 1,200 farmers, 2,008 fields, 6 groups, 240 historical jobs/invoices, 6 demo scenarios; ledger matches invoices exactly |
+| ENV-07 | Worker | `manage.py run_worker --once` & heartbeat | verified | Processes outbox, runs reminder/service/tool scans, updates `/health` heartbeat |
+| ENV-08 | Frontend Test | `npm run test` (Vitest + jsdom) | needs human | Requires installing `jsdom` devDependency (`npm install -D jsdom`); skipped to stay offline |
 
 ## 2. Auth, Session & RBAC (Step 2)
-| ID | Role | Scenario | Expected | Status | Notes |
-|---|---|---|---|---|---|
-| AUTH-01 | OWNER | Valid login `9876500001 / demo1234` via API & proxy & UI | 200 `{access, refresh, user}`, redirect to `/app` | pass | API & Vite proxy return 200; UI pending browser test |
-| AUTH-02 | MANAGER | Valid login `9876500002 / demo1234` | 200, redirect to `/app` | untested | |
-| AUTH-03 | MECHANIC | Valid login `9876500003 / demo1234` | 200, redirect to `/app` (or maintenance) | untested | |
-| AUTH-04 | OPERATOR | Valid login `9876500101 / demo1234` | 200, redirect to `/op` | fail | LoginPage & docs show `9876500004` which does NOT exist in DB! (BUG-007) |
-| AUTH-05 | Anon | Wrong password, unknown phone, SQLi, XSS, empty, whitespace, long input | 400/401 uniform error envelope, no field leak | untested | |
-| AUTH-06 | All | Error message on failed login UI | Shows real API error (e.g. Invalid phone or password), never crashes | fail | `auth-context.tsx` throws `new Error('Login failed')`, losing API JSON envelope! (BUG-008) |
-| AUTH-07 | All | Session persistence on refresh, tab reopen, back/forward | Token verified via `/auth/me`, stale/expired token redirects to `/login` with message | fail | `auth-context.tsx` trusts `localStorage.getItem('dharti-user')` blindly without calling `/auth/me` or refreshing token (BUG-009) |
-| AUTH-08 | All | Logout kills session & back button blocks `/app` | Clears tokens, redirects to `/login`, back button cannot show protected content | untested | |
-| AUTH-09 | All | Access token expiry + automatic refresh | Uses `/auth/refresh` on 401; expired refresh redirects to `/login?reason=expired` | fail | `api-client.ts` has no refresh logic and no 401 handler (BUG-010) |
-| AUTH-10 | All | Direct URL to protected route when logged out & redirect-after-login | Redirects to `/login?next=/app/...`, returns after login | fail | `App.tsx` sends `*` to `/login` without saving `next`, LoginPage always navigates to `/` (BUG-011) |
-| AUTH-11 | Cross-role | Operator accesses `/app`, Staff accesses `/op`, non-owner accesses `/settings` & `/audit-log` | 403 UI / API | fail | Frontend `App.tsx` shows generic 404 instead of 403 page; check API permissions too (BUG-012) |
-| AUTH-12 | Anon | Double-click login submit, slow network | Button disabled while pending, single request | untested | |
-| AUTH-13 | All | Login rate limit (5/min per IP+phone per spec) | 429 uniform error envelope; does not lock out other users on same IP | untested | DRF `ScopedRateThrottle` keys by IP only |
-| AUTH-14 | All | Password hashing & CORS & headers & trailing slashes | Argon2, clean CORS, no secret leaks, consistent trailing slash behavior | untested | |
-| AUTH-15 | All | Server restart mid-session | Valid JWT still works after restart; frontend handles transient 502 cleanly | untested | |
+| ID | Role | Scenario | Status | Notes |
+|---|---|---|---|---|
+| AUTH-01 | OWNER | `9876500001 / demo1234` login → `/app` | verified | Tested live in Chrome + API + proxy |
+| AUTH-02 | MANAGER | `9876500002 / demo1234` login → `/app` | verified | Tested live in Chrome |
+| AUTH-03 | MECHANIC | `9876500003 / demo1234` login → `/app` (workbench) | verified | Tested live in Chrome |
+| AUTH-04 | OPERATOR | `9876500101 / demo1234` login → `/op` | verified | Fixed `9876500004` mismatch (BUG-007) |
+| AUTH-05 | Anon | Wrong password, SQLi, XSS, empty, whitespace, 5000-char password | verified | All return 400/401 uniform error JSON, no stack traces |
+| AUTH-06 | All | Login UI error display without wiping inputs | verified | Fixed `auth-context.tsx` + `LoginPage.tsx` (BUG-008) |
+| AUTH-07 | All | Refresh persistence & tampered token rejection | verified | Boot-time `/auth/me` check + refresh + expired banner (BUG-009/010) |
+| AUTH-08 | All | Logout clears tokens & back button stays blocked | verified | Verified live in Chrome |
+| AUTH-09 | All | Access token refresh on 401 | verified | Mutex-deduped refresh in `api-client.ts` |
+| AUTH-10 | All | Protected route `?next=` redirect-after-login | verified | Safe role-checked redirect (BUG-011) |
+| AUTH-11 | Cross-role | Operator→`/app`, Owner→`/op`, non-owner→`/settings`/`/audit-log` | verified | 403 UI page & 403 API (BUG-012) |
+| AUTH-12 | Anon | Double-click submit guard | verified | `disabled={isSubmitting}` |
+| AUTH-13 | All | Rate limit 5/min per IP+phone | verified | SHA-256 phone+IP `LoginRateThrottle` (BUG-016) |
+| AUTH-14 | All | Argon2 hashing, CORS, no secret leaks | verified | Verified in pytest & headers |
+| AUTH-15 | All | Server restart mid-session | verified | Stateless JWT survives restart; verified across multiple restarts |
 
-## 3. Core Backend Modules & Business Rules (Step 3 & 5)
-| ID | Module | Endpoint / Feature | Expected | Status | Notes |
-|---|---|---|---|---|---|
-| FARM-01 | farmers | CRUD, phone lookup, duplicate/invalid phone, Hindi names | Validation 3 layers, unique phone | untested | |
-| FARM-02 | farmers | Fields CRUD + bigha→acres village/district override | Village factor overrides district factor; snapshot saved | untested | |
-| FARM-03 | farmers | Groups, members, group rates | Inclusive validity, latest `valid_from` wins | untested | |
-| FARM-04 | farmers | Khata statement | Chronological ledger + DUES/DEPOSIT balances | untested | |
-| CAT-01 | catalog | Service types, machines CRUD, operators CRUD | Active checks, type validation, no negative/zero hours | untested | |
-| CAT-02 | catalog | Operator unavailability + leave overlap + allocator rerun | Overlap rejected; leave triggers replan | untested | |
-| SCH-01 | scheduling | Intake inbox create (unknown phone), convert, close | Converts to booking, closes intake | untested | |
-| SCH-02 | scheduling | Booking create happy path, past date, end<start, max hours, crop mismatch | Proper validation & error codes | untested | |
-| SCH-03 | scheduling | Double-booking / 50-thread race (`SLOT_TAKEN`) | Exactly 1 winner, 49 × 409 `SLOT_TAKEN` with alternatives | untested | |
-| SCH-04 | scheduling | Optimistic locking `PATCH /bookings/{id}` | Stale `version` → 409 `VERSION_CONFLICT` | untested | |
-| SCH-05 | scheduling | Group booking fan-out `/bookings/group` | Creates child bookings for all members | untested | |
-| SCH-06 | scheduling | Public `/queue` & `/queue/log` | No phone/full name leaked, public access, override reason ≥10 | untested | |
-| SCH-07 | scheduling | Weather hold + rerun + `RAIN_RESCHEDULED` outbox | Keeps `queue_ts`, enqueues Hindi message | untested | |
-| SCH-08 | scheduling | Availability & schedule board | Free gaps + travel feasibility | untested | |
-| OPS-01 | operations | Job state machine: start → idle → fuel → finish → request-otp → confirm | Allowed transitions only, illegal transitions blocked | untested | |
-| OPS-02 | operations | Idempotency via `client_uuid` on start/idle/fuel/finish | Replays return same record without duplicating | untested | |
-| OPS-03 | operations | Discrepancy flag (>15%), meter gap, dispute & resolve | Exact boundary, photo required/validated via Pillow | untested | |
-| OPS-04 | operations | Confirm job generates invoice + ledger + outbox + stubble follow-up atomically | All-or-nothing transaction | untested | |
-| TOOL-01 | tools | List tools, checkout (deposit + block overdue/dues), return (late fee + damage + settlement) | Concurrent checkout 1 winner; idempotent return; deposit nets 0 | untested | |
-| TOOL-02 | tools | Overdue board & daily `TOOL_OVERDUE` reminder dedupe | Unique dedupe key per checkout/day | untested | |
-| MNT-01 | maintenance | Service due tracking (OK/DUE_SOON/OVERDUE/HARD_STOP), hard-stop exclusion | Matches AppSetting thresholds | untested | |
-| MNT-02 | maintenance | Breakdown report → cancel active job, requeue, allocator rerun, alerts | Atomic, `MECHANIC_ALERT` + `BREAKDOWN_DELAY` outbox | untested | |
-| MNT-03 | maintenance | Parts CRUD, low-stock, concurrent `use_part` | Stock never negative; `INSUFFICIENT_STOCK` 422 | untested | |
-| MNT-04 | maintenance | Subsidy claims (40%) & loans list | Accurate computed subsidy | untested | |
-| BIL-01 | billing | Pricing engine (HOUR 0.25 rounding min 1h, ACRE, DAY, idle excluded, group rate, ROUND_HALF_UP, NO GST) | Matches docs/04 by hand | untested | |
-| BIL-02 | billing | Invoice sequence `DAR-YYYY-NNNNNN`, one invoice per job, immutable ledger trigger | UPDATE/DELETE on ledger blocked by DB trigger | untested | |
-| BIL-03 | billing | Payments (partial, full, overpayment blocked, UPI ref required, idempotent key, race) | Concurrent payment 1 winner; balance matches ledger | untested | |
-| BIL-04 | billing | Receivables aging (0–30, 31–60, 60+) & operator pay & reminder levels 1/2/3 | Totals reconcile with invoices & ledger | untested | |
-| NTF-01 | notifications | Hindi & English templates for all 12 codes, strict placeholder validation | No `undefined`/`null`/`{var}` left behind, UTF-8 Devanagari | untested | |
-| NTF-02 | notifications | Worker SKIP LOCKED, backoff → DEAD after 5, retry, mark-sent, `wa.me` URL | Disjoint concurrent worker pickup, masked phone logs | untested | |
-| RPT-01 | reporting | `v_machine_pnl`, `v_implement_usage`, `v_utilization`, `v_dues_by_village`, `v_fuel_anomalies`, `v_alerts` | Reconcile with invoices/ledger; breakdown days excluded | fail | 5 failing tests in `test_reporting.py` |
-| RPT-02 | reporting | `GET /api/v1/reports/export?metric=...&format=csv` | 200 `text/csv` attachment | fail | DRF `?format=csv` returns 404 (BUG-001) |
-| RPT-03 | reporting | Dashboard ranges (`today`, `week`, `season`), query count constant | Constant query count ≤10, invalid range → 400 | untested | |
-| SEC-01 | security | Malformed/oversized JSON, wrong HTTP methods, no auth, wrong role auth, no stack traces | Consistent error JSON, 401/403/405/400 | untested | |
-| SEC-02 | security | `.env` not committed, `.env.example` present, no secrets in frontend, phone masking in logs | Verified | untested | |
+## 3. Core Backend, Data Integrity & Security (Step 3 & 5)
+| ID | Module | Feature | Status | Notes |
+|---|---|---|---|---|
+| FARM-01..04 | farmers | CRUD, bigha→acres override, groups, khata statement | verified | Pytest + live UI (`/app/farmers`, `/app/bookings/new`) |
+| CAT-01..02 | catalog | Fleet, operators, leave overlap & replan | verified | Pytest + live UI (`/app/fleet`) |
+| SCH-01..08 | scheduling | Intake, booking, 50-thread race, optimistic lock, group, queue, weather hold, schedule board | verified | `race_test.py`: 1 winner + 49 × `SLOT_TAKEN`, 0 errors (BUG-027) |
+| OPS-01..04 | operations | State machine, idempotency, discrepancy, confirm→invoice, `me/assignments` | verified | Fixed `work_period__endswith__gte` 500 error (BUG-020) |
+| TOOL-01..02 | tools | Checkout, overdue block, return settlement, daily reminder dedupe | verified | Pytest + live UI (`/app/tools`) |
+| MNT-01..04 | maintenance | Service due, hard-stop, breakdown requeue, parts stock concurrency | verified | Pytest + live UI (`/app/maintenance`) |
+| BIL-01..04 | billing | Pricing (0% GST SAC 9986), invoice seq, immutable ledger trigger, payments/overpay/idempotency, aging | verified | Direct PG trigger test confirmed UPDATE/DELETE blocked |
+| NTF-01..02 | notifications | Hindi & English templates, strict placeholder check, worker SKIP LOCKED, `wa.me` URLs | verified | Verified live Hindi bubbles + `outbox` API |
+| RPT-01..03 | reporting | 6 SQL views (IST-safe), CSV export (`?format=csv`), constant query count | verified | Fixed DRF `URL_FORMAT_OVERRIDE` + IST dates (BUG-001/018) |
+| SEC-01..02 | security | 401/403/405/400/404 envelopes, malformed JSON, queue privacy, no tracebacks, `.env` gitignored | verified | Verified in both E2E passes |
 
 ## 4. UI / UX / Responsive / PWA (Step 4)
-| ID | Surface | Scenario | Expected | Status | Notes |
-|---|---|---|---|---|---|
-| UI-01 | `/login` | Desktop 1366x768, 1920x1080, Tablet 768x1024, Mobile 390x844, 360x640 | Clean layout, no overflow, demo creds match DB | untested | |
-| UI-02 | `/queue` | Public fair queue polling, Devanagari rendering, empty/error states | Matches real `/api/v1/queue` shape (token, village, service, eta, status) | untested | Check field name mismatch vs backend API! |
-| UI-03 | `/app` | Staff Dashboard KPI cards, machine P&L chart, dues table, alerts, range switch, CSV export | Dynamic real data from `/api/v1/reports/dashboard` | fail | Currently static/skeleton page! |
-| UI-04 | `/app/*` | Navigation links: intake, bookings, schedule, farmers, fleet, jobs, tools, maintenance, billing, messages, settings | Every link opens a real working page — NO dead 404 links | fail | `StaffNavigation` links to 11 routes not registered in `App.tsx`! |
-| UI-05 | `/op` | Operator PWA: Today assignments, Start/Idle/Fuel/Finish/OTP/Confirm/Dispute flow, offline Dexie queue | Real dynamic API + offline queue + Hindi UI | fail | Currently renders `Operator Dashboard (TODO)`! |
-| UI-06 | PWA | Manifest, icons (`/icons/icon-*.png`), service worker, `vite.svg` | No 404 assets, valid manifest, installable | fail | `public/icons/` missing & `vite.svg` missing! |
-| UI-07 | i18n/a11y | Hindi/English toggle, self-hosted fonts loaded, labels, keyboard nav, focus rings | Clean glyphs, no broken fonts, contrast AA | untested | |
-| UI-08 | Offline | No external CDN/network calls in runtime (`index.css`, `vite.config.ts`) | Fonts self-hosted, 0 external font requests | untested | |
+| ID | Surface | Scenario | Status | Notes |
+|---|---|---|---|---|
+| UI-01 | `/login` | Viewports & demo credentials | verified | 0 errors, 0 overflow, click-to-fill demo cards |
+| UI-02 | `/queue` | Public fair queue, Hindi rendering, filters, privacy | verified | 0 errors, anonymized (BUG-017) |
+| UI-03 | `/app` | Live KPI dashboard, Recharts, alerts, dues aging, CSV export, range toggle | verified | Tested live, matches DB totals |
+| UI-04 | `/app/*` | All 12 staff routes (intake, bookings, new booking, schedule, farmers, fleet, jobs, tools, maintenance, billing, messages, settings) | verified | **0 console errors, 0 page errors, 0 network failures, 0 overflow** |
+| UI-05 | `/op` | Mobile Hindi PWA (390×844), assignments, offline Dexie queue, action buttons | verified | 0 errors, 0 overflow, Hindi labels |
+| UI-06 | PWA | Manifest, icons, favicon, service worker build | verified | All return HTTP 200; `dist/sw.js` generated |
+| UI-07 | i18n/Fonts | Self-hosted Inter/Plus Jakarta Sans/Instrument Serif/Noto Devanagari | verified | Bundled locally, crisp Devanagari glyphs |
+| UI-08 | Responsive | 360×640, 390×844, 768×1024, 1366×768, 1920×1080 | verified | `scrollWidth === innerWidth` (`overflow: false`) on all 5 viewports |

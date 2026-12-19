@@ -42,8 +42,8 @@ RACE_NOTES = "Race test booking (scripts/race_test.py)"
 
 
 def _next_slot() -> tuple[datetime, datetime]:
-    """Tomorrow 06:00-09:00 IST: always in the future, never clashes with yesterday's run."""
-    day = timezone.localdate() + timedelta(days=1)
+    """Use a future slot (+14 days) so the race test doesn't collide with seeded demo days."""
+    day = timezone.localdate() + timedelta(days=14)
     start = datetime.combine(day, time(6, 0), tzinfo=ZONE)
     return start, start + timedelta(hours=3)
 

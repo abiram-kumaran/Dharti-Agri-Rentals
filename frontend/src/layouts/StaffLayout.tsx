@@ -1,4 +1,4 @@
-import { Outlet, useNavigate } from 'react-router-dom'
+import { Outlet, useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '@/lib/auth-context'
 import StaffNavigation from '@/components/navigation/StaffNavigation'
 
@@ -8,43 +8,47 @@ export default function StaffLayout() {
 
   const handleLogout = () => {
     logout()
-    navigate('/login')
+    navigate('/login', { replace: true })
   }
 
   return (
-    <div className="flex h-screen bg-background">
-      {/* Left sidebar navigation - visible on lg+ */}
-      <div className="hidden lg:flex lg:w-20 bg-primary flex-col border-r border-border">
+    <div className="flex h-screen bg-background overflow-hidden">
+      <aside className="hidden lg:flex lg:w-20 bg-primary flex-col border-r border-border flex-shrink-0">
         <StaffNavigation />
-      </div>
+      </aside>
 
-      {/* Main content */}
-      <div className="flex-1 flex flex-col overflow-hidden">
-        {/* Top header */}
-        <header className="bg-white border-b border-border px-4 md:px-6 py-4 flex justify-between items-center shadow-soft">
-          <div>
-            <h1 className="text-2xl font-display text-primary">
-              धर्ती कृषि किराया
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+        <header className="bg-white border-b border-border px-4 md:px-6 py-3 flex justify-between items-center shadow-soft flex-shrink-0 gap-3">
+          <div className="min-w-0">
+            <h1 className="text-xl md:text-2xl font-display text-primary truncate">
+              धर्ती कृषि किराया · Dharti
             </h1>
-            <p className="text-xs md:text-sm text-muted-foreground">
-              {user?.name} • {user?.role}
+            <p className="text-xs text-muted-foreground truncate">
+              {user?.name} · {user?.role}
             </p>
           </div>
-          <button
-            onClick={handleLogout}
-            className="px-4 py-2 rounded-lg bg-muted text-foreground hover:bg-muted/80 text-sm font-medium transition-colors"
-          >
-            Logout
-          </button>
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <Link
+              to="/queue"
+              className="hidden sm:inline-flex px-3 py-1.5 rounded-lg border border-border text-xs font-medium text-foreground hover:bg-secondary/60"
+            >
+              Public Queue
+            </Link>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="px-3 md:px-4 py-1.5 md:py-2 rounded-lg bg-muted text-foreground hover:bg-muted/80 text-xs md:text-sm font-medium transition-colors"
+            >
+              Logout
+            </button>
+          </div>
         </header>
 
-        {/* Content area */}
-        <main className="flex-1 overflow-auto p-4 md:p-6">
+        <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 md:p-6 pb-24 lg:pb-6">
           <Outlet />
         </main>
 
-        {/* Bottom navigation - visible on md and below */}
-        <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-border">
+        <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-border z-30">
           <StaffNavigation mobile />
         </div>
       </div>

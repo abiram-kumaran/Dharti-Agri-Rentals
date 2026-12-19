@@ -7,6 +7,19 @@ import StaffLayout from './layouts/StaffLayout'
 import OperatorLayout from './layouts/OperatorLayout'
 import PublicLayout from './layouts/PublicLayout'
 import DashboardPage from './pages/staff/DashboardPage'
+import IntakePage from './pages/staff/IntakePage'
+import BookingsPage from './pages/staff/BookingsPage'
+import NewBookingPage from './pages/staff/NewBookingPage'
+import SchedulePage from './pages/staff/SchedulePage'
+import FarmersPage from './pages/staff/FarmersPage'
+import FleetPage from './pages/staff/FleetPage'
+import JobsPage from './pages/staff/JobsPage'
+import ToolsPage from './pages/staff/ToolsPage'
+import MaintenancePage from './pages/staff/MaintenancePage'
+import BillingPage from './pages/staff/BillingPage'
+import MessagesPage from './pages/staff/MessagesPage'
+import SettingsPage from './pages/staff/SettingsPage'
+import OperatorDashboardPage from './pages/operator/OperatorDashboardPage'
 import QueuePage from './pages/public/QueuePage'
 
 function RedirectToLogin() {
@@ -33,7 +46,6 @@ export default function App() {
     )
   }
 
-  // Public routes always accessible
   if (!isAuthenticated || !user) {
     return (
       <Routes>
@@ -55,31 +67,30 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
 
-      {/* Public queue */}
       <Route element={<PublicLayout />}>
         <Route path="/queue" element={<QueuePage />} />
       </Route>
 
-      {/* Staff console routes */}
-      <Route
-        path="/app"
-        element={isStaffRole ? <StaffLayout /> : <ForbiddenPage />}
-      >
+      <Route path="/app" element={isStaffRole ? <StaffLayout /> : <ForbiddenPage />}>
         <Route index element={<DashboardPage />} />
+        <Route path="intake" element={<IntakePage />} />
+        <Route path="bookings" element={<BookingsPage />} />
+        <Route path="bookings/new" element={<NewBookingPage />} />
+        <Route path="schedule" element={<SchedulePage />} />
+        <Route path="farmers" element={<FarmersPage />} />
+        <Route path="fleet" element={<FleetPage />} />
+        <Route path="jobs" element={<JobsPage />} />
+        <Route path="tools" element={<ToolsPage />} />
+        <Route path="maintenance" element={<MaintenancePage />} />
+        <Route path="billing" element={<BillingPage />} />
+        <Route path="messages" element={<MessagesPage />} />
+        <Route path="settings" element={<SettingsPage />} />
       </Route>
 
-      {/* Operator PWA routes */}
-      <Route
-        path="/op"
-        element={isOperatorRole ? <OperatorLayout /> : <ForbiddenPage />}
-      >
-        <Route
-          index
-          element={<div className="p-6 text-center">Operator Dashboard</div>}
-        />
+      <Route path="/op" element={isOperatorRole ? <OperatorLayout /> : <ForbiddenPage />}>
+        <Route index element={<OperatorDashboardPage />} />
       </Route>
 
-      {/* Cross-role deep links show 403 rather than 404 */}
       {!isStaffRole && <Route path="/app/*" element={<ForbiddenPage />} />}
       {!isOperatorRole && <Route path="/op/*" element={<ForbiddenPage />} />}
 
