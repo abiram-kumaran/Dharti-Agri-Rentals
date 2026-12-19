@@ -551,6 +551,10 @@ def test_operator_assignments_only_own(confirmed_assignment, operator_client, op
     results = resp.json()["results"]
     assert [r["id"] for r in results] == [mine.pk]
     assert results[0]["farmer"]["phone"] == mine.booking.farmer.phone
+    # Regression (BUG-020): default upcoming query without ?date= must not crash.
+    upcoming = operator_client.get("/api/v1/operators/me/assignments")
+    assert upcoming.status_code == 200
+    assert [r["id"] for r in upcoming.json()["results"]] == [mine.pk]
 
 
 def test_job_api_flow_and_replay(confirmed_assignment, operator_client, operator_user, manager):

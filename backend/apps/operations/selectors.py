@@ -99,7 +99,7 @@ def operator_assignments(*, operator_user, on_date: date | None = None) -> Query
         start, end = day_bounds(on_date)
         return qs.filter(work_period__overlap=(start, end))
     today_start, _ = day_bounds(timezone.localdate())
-    return qs.filter(work_period__upper__gte=today_start)
+    return qs.filter(work_period__endswith__gte=today_start)
 
 
 def list_fuel_logs(
