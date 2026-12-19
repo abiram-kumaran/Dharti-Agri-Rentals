@@ -1,6 +1,6 @@
 # PROGRESS (agents update after every task)
 
-Last updated: 2026-12-19 (P0 bootstrap)
+Last updated: 2026-12-19 (PA: farmers/catalog/scheduling core)
 
 ## Module owners
 - **A (lead)**: `common`, `accounts`, `farmers`, `catalog`, `scheduling` (allocator, race test, group/weather/priority) · `reporting`
@@ -18,8 +18,17 @@ Last updated: 2026-12-19 (P0 bootstrap)
 - Race skeleton: `backend/scripts/race_test.py` (50 threads → `scheduling.confirm_assignment`, prints SKELETON until PA lands) + T1/T2 DB tests green, 3 service-level tests xfail.
 - Quality: `make check` green (ruff + 96 tests: 93 passed, 3 xfailed); `make migrate|seed|race|api-types|reset` work from repo root using `backend/.venv`.
 
+## Done (PA: farmers/catalog/scheduling core, branch `feat/scheduling-core`)
+- **farmers**: `to_acres`/`convert` with village→district bigha factor precedence (unknown factor → field error), farmer CRUD + phone lookup + statement, field create with acres + entered value/unit/factor snapshot, villages list/PATCH bigha, `/units/convert`, groups + members + `PUT /groups/{id}/rates` (group rate stored via catalog service).
+- **catalog**: service types list, machines CRUD/validation, operators CRUD/validation, operator unavailability (overlap → field error) with atomic `scheduling.replan_for_operator_leave` rerun; operator can add only own leave.
+- **scheduling**: `create_intake`/`convert_intake`/`close_intake`, `create_booking`, `confirm_assignment` (ordered `FOR UPDATE` locks, rule checks, `IntegrityError`→`SlotTakenError`+alternatives), `cancel_assignment`, `cancel_booking`, `update_booking` (optimistic locking → 409 `VERSION_CONFLICT`), `availability` (free gaps + 3 alternatives), deterministic `run_allocator` (travel feasibility, tie-breaks, ETA), group fan-out `/bookings/group`, priority override (OWNER/MANAGER, reason ≥10, public `/queue/log`), weather hold + rerun (`RAIN_RESCHEDULED` Hindi outbox, keeps `queue_ts`), public `/queue` (no phone/full name).
+- **Billing/notifications hooks**: `billing.selectors.resolve_rate` (group vs base single source; `catalog.selectors.resolve_rate` delegates) and Hindi templates/outbox helper (`BOOKING_CONFIRMED`, `BOOKING_WAITLISTED`, `RAIN_RESCHEDULED`) with placeholder validation.
+- **Tests**: T1 50-thread race green (1 winner + 49 × `SLOT_TAKEN`, also `make race`), T2 conflict boundaries + service rules + manual assignment API, T5 seeded rain week (20 bookings vs 8 tractors/8 drills, 2 operators on leave, deterministic rerun, idempotent waitlist, ETA, rain hold + village scope), T11 field-level validation; farmers/catalog/scheduling API + permission tests. Suite: `make check` green (ruff + 179 tests; 2 pre-existing xpasses removed/covered, remaining xfail unrelated).
+- **Performance**: allocator snapshots AppSetting once (`load_schedule_settings`); rain-week test dropped from ~62s to ~2s.
+- **Docs/ops**: OpenAPI schema regenerates with 0 errors (`make api-types`), `docs/explain/{availability,queue}.{sql,txt}` captured, module docs for scheduling/farmers/catalog refreshed, migration `scheduling/0002_booking_estimated_start.py` applied.
+
 ## In progress / Next
-- **A (PA)**: `farmers` services (lookup, field create with bigha factor resolution), `scheduling` (booking create, allocator, manual assign, group fan-out, queue + priority override, leave + weather hold), replace xfail T1/T2, replace `scheduling/services.py` stub, `docs/modules` update for farmers/catalog/scheduling.
+- **A (PA)**: finish PA slice commits/push on `feat/scheduling-core`; then reporting module wiring with C.
 - **B (PB)**: `operations` job state machine (start/idle/fuel/finish/confirm/dispute/resolve) with `client_uuid` idempotency, `tools` checkout/return settlement, `maintenance` due/breakdown/parts.
 - **C (PC)**: `billing` pricing/invoice/payment/ledger services, `notifications` templates + outbox + `run_worker`, reporting views real SQL + dashboard/CSV, seed farmers/history/scenarios.
 - **D (PD)**: frontend scaffold (Vite+React+TS+Tailwind+shadcn), login, layout, api client from `make api-types`, operator PWA + Dexie offline queue.
@@ -37,7 +46,8 @@ Last updated: 2026-12-19 (P0 bootstrap)
 - Seed P0 has **no farmers/groups/history/scenarios** yet (delegated: PA for farmers/groups, PC for history/scenarios). `--small` currently produces the same reference data.
 - `run_worker` command not created yet (C owns); `/health` reports `worker_last_seen: null` until it checks in.
 - Reporting views return correct columns but always 0 rows (stubs).
-- `scheduling.confirm_assignment` raises `NotImplementedError` (contract documented in `apps/scheduling/services.py`).
-- `scheduling/farmers/...` APIs (farmer lookup, bookings, queue, schedule…) not wired yet — PA.
+- PA APIs are wired and smoke-tested; frontend types still need regeneration after `make api-types` once `frontend/` exists (OpenAPI schema itself now generates with 0 errors).
+- `reaper` follow-up service is not built (PC scope); STRAW_REAPER scheduling maps machine type REAPER → STRAW_REAPER via `IMPLEMENT_MACHINE_TYPE`.
+- Billing `resolve_rate` currently computes base/group rate only; invoice/GST-free bill lines are C's billing slice.
 - Local environment note: machine had only Python 3.9, no brew/psql; Python 3.12 installed via `uv` into `backend/.venv` (uv at `~/Library/Python/3.9/bin/uv`). `make` auto-detects `backend/.venv`.
 - `python manage.py admin` superuser not seeded; use demo owner `9876500001` / `demo1234`.

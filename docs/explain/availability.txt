@@ -1,0 +1,35 @@
+                                                                                  QUERY PLAN                                                                                   
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=22.14..22.14 rows=1 width=104) (actual time=0.121..0.125 rows=1 loops=1)
+   Sort Key: a.work_period
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=8
+   ->  Nested Loop  (cost=0.14..22.13 rows=1 width=104) (actual time=0.068..0.072 rows=1 loops=1)
+         Buffers: shared hit=3
+         ->  Seq Scan on scheduling_assignment a  (cost=0.00..13.90 rows=1 width=104) (actual time=0.030..0.034 rows=1 loops=1)
+               Filter: ((work_period && '["2026-12-19 19:00:00+00","2026-12-26 19:00:00+00")'::tstzrange) AND ((status)::text = ANY ('{HELD,CONFIRMED,IN_PROGRESS}'::text[])))
+               Buffers: shared hit=1
+         ->  Index Scan using scheduling_booking_pkey on scheduling_booking b  (cost=0.14..8.16 rows=1 width=16) (actual time=0.035..0.035 rows=1 loops=1)
+               Index Cond: (token_no = a.booking_id)
+               Buffers: shared hit=2
+ Planning:
+   Buffers: shared hit=567
+ Planning Time: 4.677 ms
+ Execution Time: 0.204 ms
+(16 rows)
+
+                                                                            QUERY PLAN                                                                            
+------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Index Scan using no_machine_overlap on scheduling_assignment a  (cost=8.29..16.31 rows=1 width=8) (actual time=1.148..1.148 rows=1 loops=1)
+   Index Cond: ((machine_id = $0) AND (blocked_period && '["2026-12-20 02:00:00+00","2026-12-20 07:00:00+00")'::tstzrange))
+   Buffers: shared hit=31
+   InitPlan 1 (returns $0)
+     ->  Index Scan using catalog_machine_asset_code_27336f36_like on catalog_machine  (cost=0.14..8.16 rows=1 width=8) (actual time=0.036..0.037 rows=1 loops=1)
+           Index Cond: ((asset_code)::text = 'TRC-01'::text)
+           Buffers: shared hit=2
+ Planning:
+   Buffers: shared hit=101
+ Planning Time: 0.800 ms
+ Execution Time: 1.175 ms
+(11 rows)
+
