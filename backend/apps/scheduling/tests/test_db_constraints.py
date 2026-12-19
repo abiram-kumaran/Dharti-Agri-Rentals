@@ -1,7 +1,8 @@
 """T1/T2: database-enforced no-double-booking (docs/08).
 
-The DB-constraint half must pass in P0 (raw ORM inserts bypassing services are rejected).
-The service-level race tests are xfail until PA lands ``scheduling.confirm_assignment``.
+DB-constraint half: raw ORM inserts bypassing services are rejected by the PostgreSQL
+EXCLUDE constraints. Service half (bottom of file): 50 threads race
+``scheduling.confirm_assignment`` → exactly 1 winner + 49 × SLOT_TAKEN.
 """
 
 from __future__ import annotations
@@ -264,11 +265,10 @@ class TestRawSqlInserts:
 
 
 # ---------------------------------------------------------------------------
-# T1/T2 service-level half — xfail until PA lands scheduling.confirm_assignment
+# T1/T2 service-level half (scheduling.services.confirm_assignment)
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.xfail(reason="T1 service half lands with PA scheduling slice", strict=False)
 def test_t1_race_50_threads_exactly_one_winner(
     transactional_db, booking_factory, tractor, rotavator, operator
 ):
@@ -311,7 +311,6 @@ def test_t1_race_50_threads_exactly_one_winner(
     assert results.count("slot_taken") == 49
 
 
-@pytest.mark.xfail(reason="T2 service half lands with PA scheduling slice", strict=False)
 def test_t2_service_rejects_operator_on_leave(booking_factory, tractor, rotavator, operator):
     from apps.scheduling.services import confirm_assignment
 
@@ -331,7 +330,6 @@ def test_t2_service_rejects_operator_on_leave(booking_factory, tractor, rotavato
     assert getattr(excinfo.value, "extra", {}).get("rule") == "OPERATOR_ON_LEAVE"
 
 
-@pytest.mark.xfail(reason="T2 service half lands with PA scheduling slice", strict=False)
 def test_t2_service_rejects_out_of_service_machine(booking_factory, tractor, rotavator, operator):
     from apps.scheduling.services import confirm_assignment
 

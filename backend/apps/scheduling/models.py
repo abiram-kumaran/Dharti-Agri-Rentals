@@ -62,6 +62,8 @@ class Booking(models.Model):
     priority_tier = models.SmallIntegerField(default=2)
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.REQUESTED)
     queue_ts = models.DateTimeField(default=timezone.now)
+    # Allocator ETA for WAITLISTED bookings (docs/04 §4.3); null = "unknown".
+    estimated_start = models.DateTimeField(null=True, blank=True)
     notes = models.TextField(blank=True, default="")
     version = models.PositiveIntegerField(default=1)
     created_by = models.ForeignKey(

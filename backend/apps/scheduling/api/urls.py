@@ -1,0 +1,38 @@
+from apps.scheduling.api.views import (
+    AssignmentCancelView,
+    AssignmentCreateView,
+    AvailabilityView,
+    BookingCancelView,
+    BookingDetailView,
+    BookingGroupCreateView,
+    BookingListCreateView,
+    BookingPriorityView,
+    IntakeCloseView,
+    IntakeConvertView,
+    IntakeListCreateView,
+    QueueLogView,
+    QueueView,
+    RerunView,
+    ScheduleView,
+    WeatherHoldView,
+)
+from django.urls import path
+
+urlpatterns = [
+    path("intake", IntakeListCreateView.as_view(), name="intake"),
+    path("intake/<int:pk>/convert", IntakeConvertView.as_view(), name="intake-convert"),
+    path("intake/<int:pk>/close", IntakeCloseView.as_view(), name="intake-close"),
+    path("bookings", BookingListCreateView.as_view(), name="bookings"),
+    path("bookings/group", BookingGroupCreateView.as_view(), name="bookings-group"),
+    path("bookings/<int:pk>", BookingDetailView.as_view(), name="booking-detail"),
+    path("bookings/<int:pk>/cancel", BookingCancelView.as_view(), name="booking-cancel"),
+    path("bookings/<int:pk>/priority", BookingPriorityView.as_view(), name="booking-priority"),
+    path("queue", QueueView.as_view(), name="queue"),
+    path("queue/log", QueueLogView.as_view(), name="queue-log"),
+    path("schedule", ScheduleView.as_view(), name="schedule"),
+    path("availability", AvailabilityView.as_view(), name="availability"),
+    path("assignments", AssignmentCreateView.as_view(), name="assignments"),
+    path("assignments/<int:pk>/cancel", AssignmentCancelView.as_view(), name="assignment-cancel"),
+    path("scheduling/weather-holds", WeatherHoldView.as_view(), name="weather-holds"),
+    path("scheduling/rerun", RerunView.as_view(), name="scheduling-rerun"),
+]
