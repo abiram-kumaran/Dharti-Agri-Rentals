@@ -57,6 +57,21 @@ class JobFinishSerializer(serializers.Serializer):
     end_lat = serializers.FloatField(required=False, allow_null=True)
     end_lng = serializers.FloatField(required=False, allow_null=True)
     request_otp = serializers.BooleanField(required=False, default=False)
+    # Optional additive F1 Area Ledger fields (accepted or omitted freely by old clients)
+    claimed_area_value = serializers.DecimalField(
+        max_digits=10, decimal_places=4, min_value=Decimal("0.01"), required=False, allow_null=True
+    )
+    claimed_unit = serializers.CharField(
+        max_length=10, required=False, allow_blank=True, allow_null=True
+    )
+    measured_area_acres = serializers.DecimalField(
+        max_digits=10, decimal_places=2, min_value=Decimal("0.01"), required=False, allow_null=True
+    )
+    area_source = serializers.ChoiceField(
+        choices=["manual", "gps", "estimate"], required=False, allow_null=True
+    )
+    gps_track_summary = serializers.JSONField(required=False, allow_null=True)
+    payload_version = serializers.IntegerField(min_value=1, required=False, default=1)
 
 
 class ConfirmSerializer(serializers.Serializer):
@@ -234,6 +249,16 @@ def job_payload(job: Job) -> dict:
         "recorded_area_acres": _s(job.recorded_area_acres),
         "final_area_acres": _s(job.final_area_acres),
         "area_method": job.area_method,
+        # Additive F1 Area Ledger fields (null/default when flag OFF)
+        "claimed_area_value": _s(job.claimed_area_value),
+        "claimed_unit": job.claimed_unit,
+        "measured_area_acres": _s(job.measured_area_acres),
+        "area_source": job.area_source,
+        "tolerance_pct": _s(job.tolerance_pct),
+        "billed_area_acres": _s(job.billed_area_acres),
+        "area_dispute": job.area_dispute,
+        "gps_track_summary": job.gps_track_summary,
+        "payload_version": job.payload_version,
         "start_lat": job.start_lat,
         "start_lng": job.start_lng,
         "end_lat": job.end_lat,

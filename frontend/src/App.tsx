@@ -22,6 +22,11 @@ import MaintenancePage from './pages/staff/MaintenancePage'
 import BillingPage from './pages/staff/BillingPage'
 import MessagesPage from './pages/staff/MessagesPage'
 import SettingsPage from './pages/staff/SettingsPage'
+import SeasonPlannerPage from './pages/staff/SeasonPlannerPage'
+import FairnessQueuePage from './pages/staff/FairnessQueuePage'
+import ReplanPage from './pages/staff/ReplanPage'
+import AreaLedgerPage from './pages/staff/AreaLedgerPage'
+import OdooExportPage from './pages/staff/OdooExportPage'
 import OperatorDashboardPage from './pages/operator/OperatorDashboardPage'
 import QueuePage from './pages/public/QueuePage'
 
@@ -115,6 +120,11 @@ export default function App() {
         <Route path="billing" element={<RequireRole roles={['OWNER', 'MANAGER']}><BillingPage /></RequireRole>} />
         <Route path="messages" element={<RequireRole roles={['OWNER', 'MANAGER']}><MessagesPage /></RequireRole>} />
         <Route path="settings" element={<RequireRole roles={['OWNER']}><SettingsPage /></RequireRole>} />
+        <Route path="planner" element={<RequireRole roles={['OWNER', 'MANAGER']}><SeasonPlannerPage /></RequireRole>} />
+        <Route path="fairness" element={<RequireRole roles={['OWNER', 'MANAGER']}><FairnessQueuePage /></RequireRole>} />
+        <Route path="replan" element={<RequireRole roles={['OWNER', 'MANAGER']}><ReplanPage /></RequireRole>} />
+        <Route path="area-ledger" element={<RequireRole roles={['OWNER', 'MANAGER']}><AreaLedgerPage /></RequireRole>} />
+        <Route path="odoo-export" element={<RequireRole roles={['OWNER', 'MANAGER']}><OdooExportPage /></RequireRole>} />
       </Route>
 
       <Route path="/op" element={isOperatorRole ? <OperatorLayout /> : <ForbiddenPage />}>

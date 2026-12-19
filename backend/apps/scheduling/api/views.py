@@ -203,6 +203,26 @@ class BookingPriorityView(APIView):
     def post(self, request, pk):
         serializer = PrioritySerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        from apps.accounts.features import is_feature_enabled
+        from apps.scheduling.fairness import override_with_fairness_log
+
+        if is_feature_enabled("FEATURE_FAIRNESS_LEDGER"):
+            override_with_fairness_log(
+                pk,
+                to_tier=serializer.validated_data["to_tier"],
+                reason=serializer.validated_data["reason"],
+                actor=request.user,
+            )
+            from apps.scheduling.models import PriorityOverride
+
+            override = (
+                PriorityOverride.objects.select_related("booking__farmer", "approved_by")
+                .filter(booking_id=pk)
+                .order_by("-id")
+                .first()
+            )
+            return Response(priority_override_payload(override), status=201)
+
         override = services.set_priority(
             pk,
             to_tier=serializer.validated_data["to_tier"],

@@ -283,3 +283,33 @@ class FuelLogListCreateView(APIView):
             **data,
         )
         return Response(fuel_payload(log), status=201)
+
+
+class AreaDisputesListView(APIView):
+    """F1 Area Ledger disputes list (gated by FEATURE_AREA_LEDGER)."""
+
+    permission_classes = Staff
+
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
+    def get(self, request):
+        from apps.accounts.features import is_feature_enabled
+        from apps.common.errors import Forbidden
+        from apps.operations.models import Job
+
+        if not is_feature_enabled("FEATURE_AREA_LEDGER"):
+            raise Forbidden("Area ledger is disabled (FEATURE_AREA_LEDGER=0).")
+        qs = (
+            Job.objects.filter(area_dispute=True)
+            .select_related(
+                "assignment__booking__farmer",
+                "assignment__booking__field__village",
+                "assignment__booking__service_type",
+                "assignment__machine",
+                "assignment__implement",
+                "assignment__operator",
+            )
+            .order_by("-created_at")
+        )
+        paginator = DefaultPagination()
+        page = paginator.paginate_queryset(qs, request)
+        return paginator.get_paginated_response([job_payload(j) for j in page])

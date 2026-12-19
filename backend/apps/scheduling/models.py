@@ -294,4 +294,36 @@ class Assignment(models.Model):
         return f"{self._meta.label}:{self.pk}"
 
 
-__all__ = ["Assignment", "Booking", "IntakeRequest", "PriorityOverride", "Value"]
+class QueueOverride(models.Model):
+    """Additive F2 Fairness Ledger row capturing position before/after an override."""
+
+    booking = models.ForeignKey(
+        Booking, on_delete=models.CASCADE, related_name="fairness_overrides"
+    )
+    previous_position = models.PositiveIntegerField()
+    new_position = models.PositiveIntegerField()
+    reason = models.TextField()
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="fairness_queue_overrides",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "scheduling_queueoverride"
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(reason__regex=r"^(.|\n){1,}$") & ~Q(reason__regex=r"^\s*$"),
+                name="queue_override_reason_non_empty",
+            ),
+        ]
+        indexes = [models.Index(fields=["-created_at"], name="queue_override_recent_idx")]
+
+    def __str__(self) -> str:
+        return f"QueueOverride#{self.booking_id} {self.previous_position}->{self.new_position}"
+
+
+__all__ = ["Assignment", "Booking", "IntakeRequest", "PriorityOverride", "QueueOverride", "Value"]

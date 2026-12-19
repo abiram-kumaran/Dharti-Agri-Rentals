@@ -14,8 +14,14 @@ import {
   MessageSquare,
   Settings,
   LogOut,
+  CalendarRange,
+  Scale,
+  CloudRain,
+  Ruler,
+  Download,
 } from 'lucide-react'
 import { useAuth } from '@/lib/auth-context'
+import { useFeatureFlags, type FeatureFlagName } from '@/lib/flags'
 import type { UserRole } from '@/lib/api-types'
 
 interface NavItem {
@@ -24,6 +30,7 @@ interface NavItem {
   label: string
   exact?: boolean
   roles: UserRole[]
+  flag?: FeatureFlagName
 }
 
 const navItems: NavItem[] = [
@@ -39,14 +46,22 @@ const navItems: NavItem[] = [
   { path: '/app/maintenance', icon: Wrench, label: 'Maintenance', roles: ['OWNER', 'MANAGER', 'MECHANIC'] },
   { path: '/app/billing', icon: DollarSign, label: 'Billing', roles: ['OWNER', 'MANAGER'] },
   { path: '/app/messages', icon: MessageSquare, label: 'Messages', roles: ['OWNER', 'MANAGER'] },
+  { path: '/app/planner', icon: CalendarRange, label: 'Planner', roles: ['OWNER', 'MANAGER'], flag: 'FEATURE_CAPACITY_PLANNER' },
+  { path: '/app/fairness', icon: Scale, label: 'Fairness', roles: ['OWNER', 'MANAGER'], flag: 'FEATURE_FAIRNESS_LEDGER' },
+  { path: '/app/replan', icon: CloudRain, label: 'Re-plan', roles: ['OWNER', 'MANAGER'], flag: 'FEATURE_REPLAN' },
+  { path: '/app/area-ledger', icon: Ruler, label: 'Area Ledger', roles: ['OWNER', 'MANAGER'], flag: 'FEATURE_AREA_LEDGER' },
+  { path: '/app/odoo-export', icon: Download, label: 'Odoo Export', roles: ['OWNER', 'MANAGER'], flag: 'FEATURE_ODOO_EXPORT' },
   { path: '/app/settings', icon: Settings, label: 'Settings', roles: ['OWNER'] },
 ]
 
 export default function StaffNavigation({ mobile = false }: { mobile?: boolean }) {
   const location = useLocation()
   const { logout, user } = useAuth()
+  const { flags } = useFeatureFlags()
 
-  const visibleItems = navItems.filter((item) => user && item.roles.includes(user.role))
+  const visibleItems = navItems.filter(
+    (item) => user && item.roles.includes(user.role) && (!item.flag || flags[item.flag]),
+  )
 
   const isItemActive = (path: string, exact?: boolean) =>
     exact ? location.pathname === path : location.pathname.startsWith(path)

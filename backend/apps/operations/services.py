@@ -423,6 +423,13 @@ def finish_job(
     end_lat=None,
     end_lng=None,
     request_otp: bool = False,
+    # Additive optional F1 Area Ledger kwargs (old callers omit these unchanged)
+    claimed_area_value=None,
+    claimed_unit=None,
+    measured_area_acres=None,
+    area_source=None,
+    gps_track_summary=None,
+    payload_version=1,
     actor=None,
 ) -> Job:
     """Finish a started job with proof; compute discrepancy and meter checks."""
@@ -486,6 +493,49 @@ def finish_job(
     job_obj.end_lat = end_lat
     job_obj.end_lng = end_lng
     job_obj.discrepancy_flag = discrepancy
+    job_obj.payload_version = int(payload_version or 1)
+    if gps_track_summary is not None:
+        job_obj.gps_track_summary = gps_track_summary
+
+    # F1 Claimed-vs-Measured Area Ledger (ONLY active when FEATURE_AREA_LEDGER is ON).
+    from apps.accounts.features import is_feature_enabled
+
+    if is_feature_enabled("FEATURE_AREA_LEDGER"):
+        from apps.operations.area_ledger import evaluate_area_reconciliation
+
+        recon = evaluate_area_reconciliation(
+            village=job_obj.assignment.booking.field.village,
+            claimed_area_value=claimed_area_value,
+            claimed_unit=claimed_unit,
+            existing_claimed_acres=job_obj.claimed_area_acres,
+            measured_area_acres=measured_area_acres,
+            recorded_area_acres=recorded,
+            area_source=area_source,
+        )
+        job_obj.claimed_area_value = recon["claimed_area_value"]
+        job_obj.claimed_unit = recon["claimed_unit"]
+        if recon["claimed_area_acres"] is not None:
+            job_obj.claimed_area_acres = recon["claimed_area_acres"]
+        job_obj.measured_area_acres = recon["measured_area_acres"]
+        job_obj.area_source = recon["area_source"]
+        job_obj.tolerance_pct = recon["tolerance_pct"]
+        job_obj.billed_area_acres = recon["billed_area_acres"]
+        job_obj.area_dispute = recon["area_dispute"]
+        if recon["area_dispute"]:
+            booking = job_obj.assignment.booking
+            enqueue(
+                "AREA_DISPUTE",
+                farmer=booking.farmer,
+                payload={
+                    "token_no": booking.token_no,
+                    "claimed_acres": str(job_obj.claimed_area_acres),
+                    "measured_acres": str(job_obj.measured_area_acres),
+                    "tolerance_pct": str(recon["tolerance_pct"]),
+                },
+                dedupe_key=f"area-dispute:{job_obj.pk}",
+                phone=booking.farmer.phone,
+            )
+
     job_obj.status = Job.Status.AWAITING_CONFIRMATION
     job_obj.finish_photo.save(filename, ContentFile(data), save=False)
     job_obj.save()
@@ -700,6 +750,32 @@ def confirm_job(*, job, method, otp=None, reason=None, actor=None) -> Job:
     if method == Job.ConfirmMethod.OTP:
         _ensure_operator_owns(actor, job_obj.assignment)
 
+    # When F1 Area Ledger is ON and job has an unresolved area dispute, hold bill in draft
+    # by routing to DISPUTED so a manager must review before posting the invoice.
+    from apps.accounts.features import is_feature_enabled
+
+    if is_feature_enabled("FEATURE_AREA_LEDGER") and job_obj.area_dispute:
+        job_obj.status = Job.Status.DISPUTED
+        if not job_obj.dispute_note:
+            job_obj.dispute_note = (
+                f"Area dispute: claimed {job_obj.claimed_area_acres} ac vs measured "
+                f"{job_obj.measured_area_acres} ac exceeds ±{job_obj.tolerance_pct}% tolerance."
+            )
+        job_obj.save(update_fields=["status", "dispute_note"])
+        audit(
+            actor,
+            "job",
+            job_obj.pk,
+            "AREA_DISPUTE_HOLD",
+            after={
+                "claimed_area_acres": str(job_obj.claimed_area_acres),
+                "measured_area_acres": str(job_obj.measured_area_acres),
+                "tolerance_pct": str(job_obj.tolerance_pct),
+            },
+            reason=job_obj.dispute_note,
+        )
+        return job_obj
+
     _finalize_confirmation(
         job_obj,
         method=method,
@@ -780,6 +856,9 @@ def resolve_job(
             raise ValidationFailed(fields={"final_area_acres": ["Area must be positive."]})
         job_obj.final_area_acres = area
         update_fields.append("final_area_acres")
+        if job_obj.area_dispute or job_obj.measured_area_acres is not None:
+            job_obj.billed_area_acres = area
+            update_fields.append("billed_area_acres")
     job_obj.resolved_by = actor
     job_obj.resolution_note = cleaned_reason
     job_obj.save(update_fields=update_fields)

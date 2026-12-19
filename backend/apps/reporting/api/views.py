@@ -82,3 +82,41 @@ class AlertsReportView(APIView):
         query = _query(request)
         kind = query.get("kind") or None
         return Response({"results": selectors.alerts_report(kind=kind)})
+
+
+class OdooContactsExportView(APIView):
+    """F4 read-only Odoo res.partner CSV export (gated by FEATURE_ODOO_EXPORT)."""
+
+    permission_classes = Staff
+
+    @extend_schema(responses={(200, "text/csv"): OpenApiTypes.STR})
+    def get(self, request):
+        from apps.accounts.features import is_feature_enabled
+        from apps.common.errors import Forbidden
+        from apps.reporting.odoo_export import export_contacts_csv
+
+        if not is_feature_enabled("FEATURE_ODOO_EXPORT"):
+            raise Forbidden("Odoo export is disabled (FEATURE_ODOO_EXPORT=0).")
+        resp = HttpResponse(export_contacts_csv(), content_type="text/csv; charset=utf-8")
+        resp["Content-Disposition"] = 'attachment; filename="dharti_odoo_contacts.csv"'
+        resp["X-Odoo-Import-Status"] = "unverified-against-live-odoo"
+        return resp
+
+
+class OdooInvoicesExportView(APIView):
+    """F4 read-only Odoo account.move CSV export (gated by FEATURE_ODOO_EXPORT)."""
+
+    permission_classes = Staff
+
+    @extend_schema(responses={(200, "text/csv"): OpenApiTypes.STR})
+    def get(self, request):
+        from apps.accounts.features import is_feature_enabled
+        from apps.common.errors import Forbidden
+        from apps.reporting.odoo_export import export_invoices_csv
+
+        if not is_feature_enabled("FEATURE_ODOO_EXPORT"):
+            raise Forbidden("Odoo export is disabled (FEATURE_ODOO_EXPORT=0).")
+        resp = HttpResponse(export_invoices_csv(), content_type="text/csv; charset=utf-8")
+        resp["Content-Disposition"] = 'attachment; filename="dharti_odoo_invoices.csv"'
+        resp["X-Odoo-Import-Status"] = "unverified-against-live-odoo"
+        return resp

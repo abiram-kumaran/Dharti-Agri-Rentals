@@ -1,4 +1,5 @@
 from apps.operations.api.views import (
+    AreaDisputesListView,
     FuelLogListCreateView,
     JobConfirmView,
     JobDetailView,
@@ -27,4 +28,5 @@ urlpatterns = [
     path("jobs/<int:pk>/dispute", JobDisputeView.as_view(), name="job-dispute"),
     path("jobs/<int:pk>/resolve", JobResolveView.as_view(), name="job-resolve"),
     path("fuel-logs", FuelLogListCreateView.as_view(), name="fuel-logs"),
+    path("area-ledger/disputes", AreaDisputesListView.as_view(), name="area-ledger-disputes"),
 ]

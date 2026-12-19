@@ -1,3 +1,9 @@
+from apps.scheduling.api.fairness_views import (
+    FairnessBookingOverrideView,
+    FairnessNotifyPositionsView,
+    FairnessOverrideListView,
+    FairnessQueueBoardView,
+)
 from apps.scheduling.api.views import (
     AssignmentCancelView,
     AssignmentCreateView,
@@ -37,4 +43,16 @@ urlpatterns = [
     path("assignments/<int:pk>/cancel", AssignmentCancelView.as_view(), name="assignment-cancel"),
     path("scheduling/weather-holds", WeatherHoldView.as_view(), name="weather-holds"),
     path("scheduling/rerun", RerunView.as_view(), name="scheduling-rerun"),
+    path("fairness/queue-board", FairnessQueueBoardView.as_view(), name="fairness-queue-board"),
+    path("fairness/overrides", FairnessOverrideListView.as_view(), name="fairness-overrides"),
+    path(
+        "fairness/notify-positions",
+        FairnessNotifyPositionsView.as_view(),
+        name="fairness-notify-positions",
+    ),
+    path(
+        "fairness/bookings/<int:pk>/override",
+        FairnessBookingOverrideView.as_view(),
+        name="fairness-booking-override",
+    ),
 ]

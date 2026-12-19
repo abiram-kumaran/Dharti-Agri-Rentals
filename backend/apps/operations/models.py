@@ -64,6 +64,18 @@ class Job(models.Model):
     )
     resolution_note = models.TextField(blank=True, default="")
     final_area_acres = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    # Additive F1 Area Ledger fields (PE Phase 5; nullable/defaulted for old clients).
+    claimed_area_value = models.DecimalField(max_digits=10, decimal_places=4, null=True, blank=True)
+    claimed_unit = models.CharField(max_length=10, null=True, blank=True)
+    measured_area_acres = models.DecimalField(
+        max_digits=10, decimal_places=2, null=True, blank=True
+    )
+    area_source = models.CharField(max_length=16, null=True, blank=True)
+    tolerance_pct = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    billed_area_acres = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    area_dispute = models.BooleanField(default=False)
+    gps_track_summary = models.JSONField(null=True, blank=True)
+    payload_version = models.PositiveSmallIntegerField(default=1)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
