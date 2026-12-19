@@ -33,9 +33,14 @@ Last updated: 2026-12-19 (PB: operations done; tools/maintenance next)
 - **Dependencies**: `billing/services.py` (C contract stub: pricing, job/checkout invoices, deposit ledger, operator time, balances) + `notifications.enqueue`; PB templates `JOB_OTP`, `BILL`, `STUBBLE_ADVICE`, `BREAKDOWN_DELAY`, `MECHANIC_ALERT`, `TOOL_OVERDUE`; `scheduling.decline_booking`, `create_stubble_followup`, `requeue_machine_assignments`; `maintenance.selectors.due_status_for_machine`.
 - **Tests**: `apps/operations/tests/test_t9_jobs.py` (17 tests: T9 state machine, boundary 15%, photos, OTP, override guard, dispute→resolve reprice + audit, combine stubble + decline, API flow/permissions). Full `make check` green (196 tests).
 
+## Done (PB: tools, branch `feat/tools-checkout`)
+- **tools**: `checkout_tool` (tool row lock, IN_STORE, overdue-open + unpaid-dues block with staff override/reason/audit, configured deposit + `DEPOSIT_RECEIVED` ledger), `return_tool` (ceil late days, booked rental days, late fee, damage GOOD/MINOR_WEAR/DAMAGED/LOST, single settlement invoice, `DEPOSIT`/`DEPOSIT_APPLIED`/`REFUNDED` ledger + payment, tool status IN_STORE/UNDER_REPAIR/RETIRED, idempotent return), `send_overdue_reminders` daily `TOOL_OVERDUE` dedupe, `overdue_board` selector.
+- **APIs**: `GET /tools`, `POST /tools/{id}/checkout`, `POST /tool-checkouts/{id}/return`, `GET /tool-checkouts?overdue=true`, `GET /tool-checkouts/overdue`.
+- **Tests**: `apps/tools/tests/test_t6_tools.py` (17 new + existing DB tests: concurrent checkout one winner, late-only, zero late at due time, damage<deposit partial + ledger net-zero, damage>deposit shortfall, lost replacement/retire, idempotent return, overdue + dues blocking and override, overdue board/reminder dedupe, API flow/permissions). `make check` green.
+
 ## In progress / Next
 - **A (PA)**: finish PA slice commits/push on `feat/scheduling-core`; then reporting module wiring with C.
-- **B (PB)**: `tools` checkout/return settlement + T6 tests, `maintenance` due/breakdown/parts + T7 tests (operations job state machine done on `feat/operations-jobs`).
+- **B (PB)**: `maintenance` due/breakdown/parts + T7 tests (operations and tools done on `feat/operations-jobs` → `feat/tools-checkout`).
 - **C (PC)**: `billing` pricing/invoice/payment/ledger services, `notifications` templates + outbox + `run_worker`, reporting views real SQL + dashboard/CSV, seed farmers/history/scenarios.
 - **D (PD)**: frontend scaffold (Vite+React+TS+Tailwind+shadcn), login, layout, api client from `make api-types`, operator PWA + Dexie offline queue.
 - **Everyone**: create `feat/<module>-<what>` branch off `main`, PR with review, ≥10 commits each.
