@@ -1,0 +1,11 @@
+.env
+*.pyc
+__pycache__/
+.venv/
+node_modules/
+dist/
+backend/media/
+backend/staticfiles/
+.pytest_cache/
+.ruff_cache/
+.DS_Store
