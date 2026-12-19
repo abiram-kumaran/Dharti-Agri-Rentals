@@ -1,11 +1,27 @@
-import React, { createContext, useContext, useEffect, useState } from 'react'
-import { User, AuthResponse, LoginRequest } from './api-types'
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import type { User, AuthResponse, LoginRequest } from './api-types'
+import {
+  ACCESS_TOKEN_KEY,
+  AUTH_EXPIRED_EVENT,
+  REFRESH_TOKEN_KEY,
+  USER_KEY,
+  authenticatedFetch,
+  clearAuthStorage,
+  getAccessToken,
+  getRefreshToken,
+  normalizeApiError,
+  refreshAccessToken,
+} from './api-client'
 
 interface AuthContextType {
   user: User | null
   isAuthenticated: boolean
+  isInitializing: boolean
+  /** Kept as alias for backwards compatibility */
   isLoading: boolean
-  login: (credentials: LoginRequest) => Promise<void>
+  sessionExpired: boolean
+  clearSessionExpired: () => void
+  login: (credentials: LoginRequest) => Promise<User>
   logout: () => void
 }
 
@@ -13,51 +29,118 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
+  const [isInitializing, setIsInitializing] = useState(true)
+  const [sessionExpired, setSessionExpired] = useState(false)
 
-  // Initialize auth from localStorage on mount
-  useEffect(() => {
-    const token = localStorage.getItem('dharti-access-token')
-    const savedUser = localStorage.getItem('dharti-user')
-
-    if (token && savedUser) {
-      try {
-        setUser(JSON.parse(savedUser))
-      } catch {
-        localStorage.removeItem('dharti-user')
-      }
-    }
-
-    setIsLoading(false)
+  const handleExpired = useCallback(() => {
+    clearAuthStorage()
+    setUser(null)
+    setSessionExpired(true)
   }, [])
 
-  const login = async (credentials: LoginRequest) => {
+  // Validate stored token on app boot via /api/v1/auth/me (refreshing once if needed).
+  useEffect(() => {
+    let active = true
+    async function verifySession() {
+      const access = getAccessToken()
+      const refresh = getRefreshToken()
+      if (!access && !refresh) {
+        if (active) setIsInitializing(false)
+        return
+      }
+      try {
+        if (!access && refresh) {
+          const refreshed = await refreshAccessToken()
+          if (!refreshed) {
+            if (active) handleExpired()
+            return
+          }
+        }
+        const resp = await authenticatedFetch('/api/v1/auth/me')
+        if (!resp.ok) {
+          if (active) handleExpired()
+          return
+        }
+        const me = (await resp.json()) as User
+        localStorage.setItem(USER_KEY, JSON.stringify(me))
+        if (active) {
+          setUser(me)
+          setSessionExpired(false)
+        }
+      } catch {
+        // Network error / server restart: keep cached user if present so transient blips don't wipe login
+        const saved = localStorage.getItem(USER_KEY)
+        if (saved && active) {
+          try {
+            setUser(JSON.parse(saved) as User)
+          } catch {
+            clearAuthStorage()
+          }
+        }
+      } finally {
+        if (active) setIsInitializing(false)
+      }
+    }
+    void verifySession()
+    return () => {
+      active = false
+    }
+  }, [handleExpired])
+
+  // Listen for auth-expired events from api-client and cross-tab logout
+  useEffect(() => {
+    const onExpired = () => handleExpired()
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === ACCESS_TOKEN_KEY && !e.newValue) {
+        setUser(null)
+      }
+    }
+    window.addEventListener(AUTH_EXPIRED_EVENT, onExpired)
+    window.addEventListener('storage', onStorage)
+    return () => {
+      window.removeEventListener(AUTH_EXPIRED_EVENT, onExpired)
+      window.removeEventListener('storage', onStorage)
+    }
+  }, [handleExpired])
+
+  const login = async (credentials: LoginRequest): Promise<User> => {
+    const payload = {
+      phone: credentials.phone.trim(),
+      password: credentials.password,
+    }
+    let response: Response
     try {
-      setIsLoading(true)
-      const response = await fetch('/api/v1/auth/login', {
+      response = await fetch('/api/v1/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(credentials),
+        body: JSON.stringify(payload),
       })
-
-      if (!response.ok) {
-        throw new Error('Login failed')
+    } catch {
+      throw {
+        error: {
+          code: 'BUSINESS_RULE',
+          message: 'Cannot reach the server. Please make sure the backend is running.',
+        },
       }
-
-      const data: AuthResponse = await response.json()
-      localStorage.setItem('dharti-access-token', data.access)
-      localStorage.setItem('dharti-refresh-token', data.refresh)
-      localStorage.setItem('dharti-user', JSON.stringify(data.user))
-      setUser(data.user)
-    } finally {
-      setIsLoading(false)
     }
+
+    const body = await response.json().catch(() => null)
+    if (!response.ok) {
+      throw normalizeApiError(response.status, body)
+    }
+
+    const data = body as AuthResponse
+    localStorage.setItem(ACCESS_TOKEN_KEY, data.access)
+    localStorage.setItem(REFRESH_TOKEN_KEY, data.refresh)
+    localStorage.setItem(USER_KEY, JSON.stringify(data.user))
+    setSessionExpired(false)
+    setUser(data.user)
+    return data.user
   }
 
   const logout = () => {
-    localStorage.removeItem('dharti-access-token')
-    localStorage.removeItem('dharti-refresh-token')
-    localStorage.removeItem('dharti-user')
+    clearAuthStorage()
+    setSessionExpired(false)
     setUser(null)
   }
 
@@ -66,7 +149,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       value={{
         user,
         isAuthenticated: !!user,
-        isLoading,
+        isInitializing,
+        isLoading: isInitializing,
+        sessionExpired,
+        clearSessionExpired: () => setSessionExpired(false),
         login,
         logout,
       }}

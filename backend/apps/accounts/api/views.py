@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+
 from apps.accounts.api.serializers import AuditLogSerializer, LoginSerializer, UserSerializer
 from apps.accounts.models import AppSetting
 from apps.accounts.selectors import list_audit_logs
@@ -15,16 +17,29 @@ from django.utils import timezone
 from drf_spectacular.utils import extend_schema
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
-from rest_framework.throttling import ScopedRateThrottle
+from rest_framework.throttling import SimpleRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
+
+
+class LoginRateThrottle(SimpleRateThrottle):
+    """Throttle login attempts 5/min per IP+phone (docs/05)."""
+
+    scope = "login"
+
+    def get_cache_key(self, request, view):
+        raw_phone = ""
+        if isinstance(request.data, dict):
+            raw_phone = str(request.data.get("phone") or "").strip()[:32]
+        digest = hashlib.sha256(raw_phone.encode("utf-8", "ignore")).hexdigest()[:16]
+        ident = f"{self.get_ident(request)}:{digest}"
+        return self.cache_format % {"scope": self.scope, "ident": ident}
 
 
 class LoginView(APIView):
     permission_classes = [AllowAny]
     authentication_classes: list = []
-    throttle_classes = [ScopedRateThrottle]
-    throttle_scope = "login"
+    throttle_classes = [LoginRateThrottle]
 
     @extend_schema(request=LoginSerializer, responses={200: dict})
     def post(self, request):

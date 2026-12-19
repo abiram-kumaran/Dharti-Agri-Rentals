@@ -1,21 +1,28 @@
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from './lib/auth-context'
 import LoginPage from './pages/auth/LoginPage'
 import NotFoundPage from './pages/NotFoundPage'
+import ForbiddenPage from './pages/ForbiddenPage'
 import StaffLayout from './layouts/StaffLayout'
 import OperatorLayout from './layouts/OperatorLayout'
 import PublicLayout from './layouts/PublicLayout'
 import DashboardPage from './pages/staff/DashboardPage'
 import QueuePage from './pages/public/QueuePage'
 
+function RedirectToLogin() {
+  const location = useLocation()
+  const next = `${location.pathname}${location.search}`
+  const target =
+    next && next !== '/' && !next.startsWith('/login')
+      ? `/login?next=${encodeURIComponent(next)}`
+      : '/login'
+  return <Navigate to={target} replace />
+}
+
 export default function App() {
-  console.log('[App] Rendering')
-  const { isAuthenticated, isLoading, user } = useAuth()
+  const { isAuthenticated, isInitializing, user } = useAuth()
 
-  console.log(`[App] State: loading=${isLoading}, auth=${isAuthenticated}, role=${user?.role}`)
-
-  if (isLoading) {
-    console.log('[App] Showing loading spinner')
+  if (isInitializing) {
     return (
       <div className="flex items-center justify-center h-screen bg-background">
         <div className="text-center">
@@ -26,48 +33,55 @@ export default function App() {
     )
   }
 
-  console.log('[App] Auth loading complete, rendering routes')
-
-  // Not authenticated
-  if (!isAuthenticated) {
-    console.log('[App] User not authenticated, showing login routes')
+  // Public routes always accessible
+  if (!isAuthenticated || !user) {
     return (
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route element={<PublicLayout />}>
           <Route path="/queue" element={<QueuePage />} />
         </Route>
-        <Route path="*" element={<Navigate to="/login" replace />} />
+        <Route path="/" element={<Navigate to="/login" replace />} />
+        <Route path="*" element={<RedirectToLogin />} />
       </Routes>
     )
   }
 
-  // Authenticated
-  console.log('[App] User authenticated as', user?.role, 'rendering role-based routes')
-  const isStaffRole = user?.role === 'OWNER' || user?.role === 'MANAGER' || user?.role === 'MECHANIC'
-  const isOperatorRole = user?.role === 'OPERATOR'
+  const isStaffRole =
+    user.role === 'OWNER' || user.role === 'MANAGER' || user.role === 'MECHANIC'
+  const isOperatorRole = user.role === 'OPERATOR'
 
   return (
     <Routes>
-      {isStaffRole && (
-        <>
-          <Route path="/app" element={<StaffLayout />}>
-            <Route index element={<DashboardPage />} />
-          </Route>
-        </>
-      )}
+      <Route path="/login" element={<LoginPage />} />
 
-      {isOperatorRole && (
-        <>
-          <Route path="/op" element={<OperatorLayout />}>
-            <Route index element={<div className="p-6 text-center">Operator Dashboard (TODO)</div>} />
-          </Route>
-        </>
-      )}
-
+      {/* Public queue */}
       <Route element={<PublicLayout />}>
         <Route path="/queue" element={<QueuePage />} />
       </Route>
+
+      {/* Staff console routes */}
+      <Route
+        path="/app"
+        element={isStaffRole ? <StaffLayout /> : <ForbiddenPage />}
+      >
+        <Route index element={<DashboardPage />} />
+      </Route>
+
+      {/* Operator PWA routes */}
+      <Route
+        path="/op"
+        element={isOperatorRole ? <OperatorLayout /> : <ForbiddenPage />}
+      >
+        <Route
+          index
+          element={<div className="p-6 text-center">Operator Dashboard</div>}
+        />
+      </Route>
+
+      {/* Cross-role deep links show 403 rather than 404 */}
+      {!isStaffRole && <Route path="/app/*" element={<ForbiddenPage />} />}
+      {!isOperatorRole && <Route path="/op/*" element={<ForbiddenPage />} />}
 
       <Route
         path="/"
@@ -77,7 +91,7 @@ export default function App() {
           ) : isOperatorRole ? (
             <Navigate to="/op" replace />
           ) : (
-            <Navigate to="/login" replace />
+            <Navigate to="/queue" replace />
           )
         }
       />

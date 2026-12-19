@@ -70,6 +70,39 @@ class TestLogin:
 
         assert base.PASSWORD_HASHERS[0] == "django.contrib.auth.hashers.Argon2PasswordHasher"
 
+    def test_login_throttle_scoped_per_ip_and_phone(self, api_client, owner, manager):
+        for _ in range(5):
+            r = api_client.post(
+                "/api/v1/auth/login", {"phone": "9876500001", "password": "wrong"}, format="json"
+            )
+            assert r.status_code == 401
+        blocked = api_client.post(
+            "/api/v1/auth/login", {"phone": "9876500001", "password": "wrong"}, format="json"
+        )
+        assert blocked.status_code == 429
+        assert blocked.json()["error"]["code"] == "THROTTLED"
+        # Different phone from the same IP is NOT locked out.
+        other = api_client.post(
+            "/api/v1/auth/login", {"phone": "9876500002", "password": "demo1234"}, format="json"
+        )
+        assert other.status_code == 200
+
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            {"phone": "' OR 1=1--", "password": "x"},
+            {"phone": "<script>alert(1)</script>", "password": "x"},
+            {"phone": "", "password": ""},
+            {"phone": "   ", "password": "   "},
+            {"phone": "9876500001", "password": "a" * 5000},
+        ],
+    )
+    def test_login_rejects_malicious_or_empty_inputs(self, api_client, owner, payload):
+        r = api_client.post("/api/v1/auth/login", payload, format="json")
+        assert r.status_code in (400, 401)
+        assert "error" in r.json()
+        assert "Traceback" not in r.content.decode()
+
 
 class TestHealth:
     def test_health_ok_with_db_and_request_id(self, api_client):
