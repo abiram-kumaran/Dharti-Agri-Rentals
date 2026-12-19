@@ -52,6 +52,22 @@ def list_jobs(
     return qs.order_by("-started_at", "-id")
 
 
+def in_progress_jobs_for_machine(machine) -> QuerySet[Job]:
+    """Jobs still actively running on a machine (used by the breakdown flow)."""
+    from django.db.models import Q
+
+    machine_id = getattr(machine, "pk", machine)
+    return (
+        Job.objects.select_related("assignment__booking__farmer")
+        .filter(
+            status=Job.Status.STARTED,
+            assignment__status=Assignment.Status.IN_PROGRESS,
+        )
+        .filter(Q(assignment__machine_id=machine_id) | Q(assignment__implement_id=machine_id))
+        .order_by("id")
+    )
+
+
 def get_idle_event(pk) -> object | None:
     from apps.operations.models import IdleEvent
 

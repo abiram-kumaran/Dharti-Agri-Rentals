@@ -6,7 +6,14 @@ from decimal import Decimal
 
 from apps.accounts.selectors import get_setting
 from apps.catalog.models import Machine
-from apps.maintenance.models import Breakdown, PartUsage, ServiceRecord, SparePart
+from apps.maintenance.models import (
+    Breakdown,
+    Loan,
+    PartUsage,
+    ServiceRecord,
+    SparePart,
+    SubsidyClaim,
+)
 from django.db.models import QuerySet
 
 OK = "OK"
@@ -114,4 +121,20 @@ def list_part_usages(*, machine_id: int | None = None, part_id: int | None = Non
         qs = qs.filter(machine_id=machine_id)
     if part_id:
         qs = qs.filter(part_id=part_id)
+    return qs
+
+
+def list_subsidy_claims(*, machine_id: int | None = None, status: str | None = None):
+    qs = SubsidyClaim.objects.select_related("machine").order_by("-created_at", "-id")
+    if machine_id:
+        qs = qs.filter(machine_id=machine_id)
+    if status:
+        qs = qs.filter(status=status)
+    return qs
+
+
+def list_loans(*, machine_id: int | None = None):
+    qs = Loan.objects.select_related("machine").order_by("due_day", "id")
+    if machine_id:
+        qs = qs.filter(machine_id=machine_id)
     return qs

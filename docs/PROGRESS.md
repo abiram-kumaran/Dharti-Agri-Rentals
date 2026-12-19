@@ -1,6 +1,6 @@
 # PROGRESS (agents update after every task)
 
-Last updated: 2026-12-19 (PB: operations done; tools/maintenance next)
+Last updated: 2026-12-19 (PB: operations, tools, maintenance done)
 
 ## Module owners
 - **A (lead)**: `common`, `accounts`, `farmers`, `catalog`, `scheduling` (allocator, race test, group/weather/priority) · `reporting`
@@ -38,9 +38,15 @@ Last updated: 2026-12-19 (PB: operations done; tools/maintenance next)
 - **APIs**: `GET /tools`, `POST /tools/{id}/checkout`, `POST /tool-checkouts/{id}/return`, `GET /tool-checkouts?overdue=true`, `GET /tool-checkouts/overdue`.
 - **Tests**: `apps/tools/tests/test_t6_tools.py` (17 new + existing DB tests: concurrent checkout one winner, late-only, zero late at due time, damage<deposit partial + ledger net-zero, damage>deposit shortfall, lost replacement/retire, idempotent return, overdue + dues blocking and override, overdue board/reminder dedupe, API flow/permissions). `make check` green.
 
+## Done (PB: maintenance, branch `feat/maintenance-breakdown`)
+- **maintenance**: due-status selector (OK/DUE_SOON/OVERDUE/HARD_STOP with AppSetting thresholds, combine pre-season reminder, urgency ordering, allocator excludes hard-stopped); `record_service` (SCHEDULED advances `last_service_hours` monotonically, REPAIR does not); `report_breakdown` one tx (Breakdown OPEN or PART_WAITING at zero stock, machine OUT_OF_SERVICE, interrupted STARTED job cancelled through `operations.cancel_job_for_breakdown`, active assignments/booking re-queued through `scheduling.requeue_machine_assignments` keeping original `queue_ts`, allocator rerun, `MECHANIC_ALERT` + per-farmer `BREAKDOWN_DELAY` outbox); `resolve_breakdown` (machine AVAILABLE, allocator rerun, idempotent); `update_breakdown` PATCH flow; parts CRUD with unique `part_no`, low-stock filter, delete guard `PART_IN_USE`; `use_part` atomic conditional decrement (`INSUFFICIENT_STOCK`); P2 `subsidy-claims` (40% default computed) and `loans` list.
+- **APIs**: `GET /maintenance/due`, `GET/POST /maintenance/service-records`, `GET/POST /breakdowns`, `GET/PATCH /breakdowns/{id}`, `GET/POST /parts`, `GET/PATCH/DELETE /parts/{id}`, `POST /parts/{id}/use`, `GET /parts/low-stock`, `GET/POST /subsidy-claims`, `GET /loans`; roles OWNER/MANAGER/MECHANIC.
+- **Fuel**: `record_fuel` writes all fields consumed by `v_fuel_anomalies`; `operations.selectors.fuel_anomalies` reader ready for C's reporting view/endpoint.
+- **Tests**: `apps/maintenance/tests/test_t7_maintenance.py` (13 new tests: threshold boundaries, hard-stop exclusion, service record updates, breakdown cancel/requeue/outbox/resolve/re-plan, PART_WAITING, API flows/permissions, parts CRUD + low stock, concurrent part use one winner + stock never negative, subsidy/loans, PB template placeholders) + existing DB constraint tests. Full `make check` green (222 tests).
+
 ## In progress / Next
 - **A (PA)**: finish PA slice commits/push on `feat/scheduling-core`; then reporting module wiring with C.
-- **B (PB)**: `maintenance` due/breakdown/parts + T7 tests (operations and tools done on `feat/operations-jobs` → `feat/tools-checkout`).
+- **B (PB)**: all PB backend slices done on `feat/operations-jobs` → `feat/tools-checkout` → `feat/maintenance-breakdown`; wire C's real billing/notifications services when merged and keep `v_fuel_anomalies` in sync with C's reporting view.
 - **C (PC)**: `billing` pricing/invoice/payment/ledger services, `notifications` templates + outbox + `run_worker`, reporting views real SQL + dashboard/CSV, seed farmers/history/scenarios.
 - **D (PD)**: frontend scaffold (Vite+React+TS+Tailwind+shadcn), login, layout, api client from `make api-types`, operator PWA + Dexie offline queue.
 - **Everyone**: create `feat/<module>-<what>` branch off `main`, PR with review, ≥10 commits each.

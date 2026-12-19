@@ -824,7 +824,43 @@ def resolve_job(
     return job_obj
 
 
+@transaction.atomic
+def cancel_job_for_breakdown(*, job, actor=None, note: str = "") -> Job:
+    """Cancel an interrupted STARTED job when its machine breaks down (docs/04 §4.9).
+
+    No invoice is produced; the interruption note is stored on ``resolution_note`` and an
+    audit row records before/after. Replays on an already-cancelled job are safe.
+    """
+    job_obj = _lock_job(job)
+    if job_obj.status == Job.Status.CANCELLED:
+        return job_obj
+    if job_obj.status not in (Job.Status.STARTED, Job.Status.AWAITING_CONFIRMATION):
+        raise BusinessRuleError(
+            "JOB_NOT_CANCELLABLE",
+            f"Job is {job_obj.status} and cannot be cancelled for a breakdown.",
+        )
+    before = {"status": job_obj.status}
+    cleaned = (note or "Machine breakdown interrupted the job").strip()
+    job_obj.status = Job.Status.CANCELLED
+    job_obj.resolution_note = cleaned
+    job_obj.resolved_by = actor if getattr(actor, "pk", None) else None
+    if job_obj.ended_at is None and job_obj.started_at <= timezone.now():
+        job_obj.ended_at = timezone.now()
+    job_obj.save(update_fields=["status", "resolution_note", "resolved_by", "ended_at"])
+    audit(
+        actor,
+        "job",
+        job_obj.pk,
+        "CANCEL",
+        before=before,
+        after={"status": job_obj.status, "resolution_note": cleaned},
+        reason=cleaned,
+    )
+    return job_obj
+
+
 __all__ = [
+    "cancel_job_for_breakdown",
     "confirm_job",
     "dispute_job",
     "finish_job",
