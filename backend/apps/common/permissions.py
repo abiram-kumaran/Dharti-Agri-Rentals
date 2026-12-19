@@ -28,6 +28,14 @@ class HasRole(BasePermission):
     def __init__(self, *roles: str) -> None:
         self.roles = set(roles)
 
+    def __call__(self) -> HasRole:
+        """DRF instantiates each entry of ``permission_classes``.
+
+        An instance is its own factory, so views can declare
+        ``HasRole("OWNER", "MANAGER")`` inline.
+        """
+        return self
+
     def has_permission(self, request: Request, view: object) -> bool:
         user = request.user
         return bool(user and user.is_authenticated and user_role(user) in self.roles)

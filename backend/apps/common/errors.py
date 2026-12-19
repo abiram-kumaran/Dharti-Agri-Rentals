@@ -104,6 +104,18 @@ _RULE_MESSAGES = {
     "OTP_INVALID": "The confirmation code is incorrect or expired.",
     "INSUFFICIENT_STOCK": "Not enough stock available.",
     "DISPUTE_REASON_REQUIRED": "A reason of at least 10 characters is required.",
+    "OPERATOR_INACTIVE": "This operator is not active.",
+    "MACHINE_TYPE_MISMATCH": "The machine or implement does not match this service.",
+    "IMPLEMENT_REQUIRED": "This service needs an implement of the matching type.",
+    "IMPLEMENT_NOT_REQUIRED": "This service does not use an implement.",
+    "OPERATOR_REQUIRED": "This service needs an operator.",
+    "OPERATOR_NOT_REQUIRED": "This service does not use an operator.",
+    "OUTSIDE_WORKDAY": "The job must fit inside workday hours.",
+    "BOOKING_ALREADY_ASSIGNED": "This booking already has an active assignment.",
+    "BOOKING_NOT_ASSIGNABLE": "This booking cannot be assigned in its current status.",
+    "INVALID_WINDOW": "The work window is invalid (end must be after start).",
+    "BOOKING_LOCKED": "Cancel the active assignment before changing the window.",
+    "SERVICE_NOT_SCHEDULABLE": "This service is not scheduled through bookings.",
 }
 
 
