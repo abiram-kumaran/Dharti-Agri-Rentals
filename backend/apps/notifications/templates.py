@@ -66,10 +66,77 @@ TEMPLATES: dict[str, str] = {
 }
 
 
-def render(template_code: str, context: dict) -> str:
+# English fallbacks (docs/04 §4.13): same placeholders as the Hindi templates. Used when a
+# recipient's language is English or if a Hindi template is ever missing.
+TEMPLATES_EN: dict[str, str] = {
+    "BOOKING_CONFIRMED": (
+        "Hello {farmer_name}, your booking #{token_no} is confirmed.\n"
+        "Service: {service_name}\n"
+        "Date: {date}  Time: {time}\n"
+        "Operator: {operator_name} ({operator_phone})\n"
+        "Dharti Agri Rentals"
+    ),
+    "BOOKING_WAITLISTED": (
+        "Hello {farmer_name}, your booking #{token_no} is in the queue. "
+        "Your position: {position}. Estimated date: {eta_date}. We will confirm the date soon."
+    ),
+    "RAIN_RESCHEDULED": (
+        "Hello {farmer_name}, because of rain your booking #{token_no} has been rescheduled. "
+        "New date: {date}, time: {time}. Your queue place is unchanged. Sorry for the trouble."
+    ),
+    "BREAKDOWN_DELAY": (
+        "Hello {farmer_name}, a machine breakdown is delaying your booking #{token_no}. "
+        "New estimated date: {date}. Sorry for the delay."
+    ),
+    "JOB_OTP": (
+        "Work on your field is complete: {area} acres. "
+        "Share this code with the operator to confirm: {otp}"
+    ),
+    "BILL": (
+        "Hello {farmer_name}, bill {invoice_no} ({date})\n"
+        "Service: {service_name}\n"
+        "Quantity: {qty_text}\n"
+        "Rate: Rs. {rate}\n"
+        "Bill total: Rs. {total}\n"
+        "Total due: Rs. {balance_due}\n"
+        "Due date: {due_date}\n"
+        "Payment: Cash / UPI / after harvest"
+    ),
+    "STUBBLE_ADVICE": (
+        "Please do not burn stubble after harvest. Burning can forfeit government scheme "
+        "benefits and block MSP crop sales. We suggest straw reaping around {date}. "
+        "Tell us if you accept."
+    ),
+    "TOOL_OVERDUE": (
+        "Hello {farmer_name}, {tool_name} was due back on {due_date}. Please return it; "
+        "a late fee of Rs. {late_fee} per day applies."
+    ),
+    "MECHANIC_ALERT": (
+        "{machine} needs attention: {description}. Location: {village}. Please check soon."
+    ),
+    "REMINDER_1": (
+        "Hello {farmer_name}, bill {invoice_no} was due on {due_date}. "
+        "Rs. {balance_due} is outstanding. Please pay on time."
+    ),
+    "REMINDER_2": (
+        "Hello {farmer_name}, Rs. {balance_due} is still outstanding on bill {invoice_no} "
+        "(due {due_date}). Please pay soon."
+    ),
+    "REMINDER_3": (
+        "Hello {farmer_name}, Rs. {balance_due} on bill {invoice_no} has been pending for "
+        "several days (due {due_date}). Please pay immediately, otherwise further bookings "
+        "may be held."
+    ),
+}
+
+
+def render(template_code: str, context: dict, lang: str = "hi") -> str:
     """Fill a template; raises VALIDATION_ERROR if the code is unknown or a placeholder is
-    missing (never send half-rendered text to a farmer)."""
-    template = TEMPLATES.get(template_code)
+    missing (never send half-rendered text to a farmer). ``lang="en"`` selects the English
+    fallback; any other value uses Hindi (falling back to English if a Hindi variant is
+    absent)."""
+    source = TEMPLATES_EN if str(lang).lower().startswith("en") else TEMPLATES
+    template = source.get(template_code) or TEMPLATES_EN.get(template_code)
     if template is None:
         raise ValidationFailed(fields={"template_code": [f"Unknown template {template_code}."]})
     try:

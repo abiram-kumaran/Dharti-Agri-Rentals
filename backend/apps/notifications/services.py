@@ -63,3 +63,67 @@ def queue_message(
         phone=phone,
         channel=channel,
     )
+
+
+# --------------------------------------------------------------------------- outbox operations
+
+
+def mark_outbox_sent(message_id, *, actor=None):
+    """Marks a message as manually sent (wa.me button). Replay is idempotent."""
+    from apps.common.audit import audit
+    from apps.common.errors import NotFound
+    from apps.notifications.models import Outbox
+    from django.db import transaction
+    from django.utils import timezone
+
+    with transaction.atomic():
+        row = Outbox.objects.select_for_update().filter(pk=message_id).first()
+        if row is None:
+            raise NotFound("Message not found.")
+        if row.status == Outbox.Status.SENT:
+            return row
+        row.status = Outbox.Status.SENT
+        row.sent_at = timezone.now()
+        row.save(update_fields=["status", "sent_at"])
+        audit(
+            actor,
+            "outbox",
+            row.pk,
+            "SEND",
+            after={
+                "template_code": row.template_code,
+                "phone": row.phone,
+                "status": row.status,
+            },
+        )
+        return row
+
+
+def retry_outbox(message_id, *, actor=None):
+    """Requeues a FAILED/DEAD message immediately (attempt counter reset)."""
+    from apps.common.audit import audit
+    from apps.common.errors import BusinessRuleError, NotFound
+    from apps.notifications.models import Outbox
+    from django.db import transaction
+    from django.utils import timezone
+
+    with transaction.atomic():
+        row = Outbox.objects.select_for_update().filter(pk=message_id).first()
+        if row is None:
+            raise NotFound("Message not found.")
+        if row.status == Outbox.Status.SENT:
+            raise BusinessRuleError("ALREADY_SENT", "This message was already sent.")
+        before = {"status": row.status, "attempts": row.attempts}
+        row.status = Outbox.Status.PENDING
+        row.attempts = 0
+        row.next_attempt_at = timezone.now()
+        row.save(update_fields=["status", "attempts", "next_attempt_at"])
+        audit(
+            actor,
+            "outbox",
+            row.pk,
+            "RETRY",
+            before=before,
+            after={"status": row.status, "attempts": row.attempts},
+        )
+        return row

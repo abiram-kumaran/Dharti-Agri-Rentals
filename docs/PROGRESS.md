@@ -1,6 +1,6 @@
 # PROGRESS (agents update after every task)
 
-Last updated: 2026-12-19 (PC: billing engine done; notifications worker + reporting/seed next)
+Last updated: 2026-12-19 (PC: billing engine + notifications worker done; reporting/seed next)
 
 ## Module owners
 - **A (lead)**: `common`, `accounts`, `farmers`, `catalog`, `scheduling` (allocator, race test, group/weather/priority) · `reporting`
@@ -50,10 +50,16 @@ Last updated: 2026-12-19 (PC: billing engine done; notifications worker + report
 - **API (`/api/v1`)**: `GET /invoices`, `GET /invoices/{id}`, `POST /invoices/{id}/send-reminder`, `POST /payments`, `GET /receivables?group_by=`, `GET /operators/{id}/pay?period=`, `POST /operators/{id}/pay/mark-paid`; farmer invoice ownership isolation (T10), OWNER/MANAGER staff guards.
 - **Tests**: `test_t3_pricing.py` (T3), `test_t4_ledger.py` (T4 ledger identity + immutable trigger + deposit lifecycle), `test_t8_payments.py` (T8 partial/overpay/idempotent retry + concurrent payment threads one winner + same-key concurrency), `test_billing_api.py` (API flow, role/ownership, receivables aging, reminder levels idempotency, operator pay). Full `make check` green (247 tests); `docs/modules/billing.md` written.
 
+## Done (PC: notifications worker, branch `feat/notifications-worker`)
+- **templates**: added `REMINDER_1/2/3` Hindi and full `TEMPLATES_EN` English fallback for all 12 codes (same placeholders); `render(code, context, lang="hi")` keeps strict unknown-code/missing-placeholder/no-leftover-brace validation in both languages.
+- **worker**: `senders.py` pluggable `ConsoleSender` (default, masked-phone log, no network) + `get_sender()`; `worker.py` `process_outbox_batch/process_outbox` with `SELECT … FOR UPDATE SKIP LOCKED`, attempts + 1/5/30/30 min backoff → DEAD after 5, `run_hourly_scans` (service due `MECHANIC_ALERT` dedupe per machine/level/IST-day, `tools.send_overdue_reminders`, `billing.run_invoice_reminder_scan`); `run_worker` management command (`--once`, poll, batch, scan interval, heartbeat via `record_worker_heartbeat`).
+- **services/selectors/API**: `mark_outbox_sent`, `retry_outbox` (audited, replay-safe), `list_outbox`/`get_outbox`, `build_wa_url`/`wa_url_for` (`wa.me/91…?text=`), `GET /outbox?status=&template_code=&phone=`, `POST /outbox/{id}/mark-sent`, `POST /outbox/{id}/retry` (OWNER/MANAGER).
+- **Tests**: `apps/notifications/tests/test_t13_outbox_worker.py` (16 new: templates both languages, rollback leaves no row, dedupe replay, backoff→DEAD, success, ConsoleSender, 2-worker SKIP LOCKED disjoint delivery, failed→retry, hourly scans idempotent across all three kinds, `run_worker --once` + heartbeat, outbox API list/filter/mark-sent/retry/permissions, wa.me encoder). Full `make check` green (262 tests); `docs/modules/notifications.md` written.
+
 ## In progress / Next
 - **A (PA)**: finish PA slice commits/push on `feat/scheduling-core`; then reporting module wiring with C.
 - **B (PB)**: all PB backend slices done on `feat/operations-jobs` → `feat/tools-checkout` → `feat/maintenance-breakdown`; wire C's real billing/notifications services when merged and keep `v_fuel_anomalies` in sync with C's reporting view.
-- **C (PC)**: billing engine done (`feat/billing-engine`); next `feat/notifications-worker` (templates English fallback, ConsoleSender, `run_worker` SKIP LOCKED/backoff/heartbeat/scans, `/outbox` endpoints), then `feat/reporting-seed` (real SQL views, reports APIs, seed farmers/history/scenarios).
+- **C (PC)**: billing + notifications worker done (`feat/billing-engine`, `feat/notifications-worker`); next `feat/reporting-seed` (real SQL views, reports APIs, seed farmers/history/scenarios).
 - **D (PD)**: frontend scaffold (Vite+React+TS+Tailwind+shadcn), login, layout, api client from `make api-types`, operator PWA + Dexie offline queue.
 - **Everyone**: create `feat/<module>-<what>` branch off `main`, PR with review, ≥10 commits each.
 - **Human**: add GitHub remote, push `main`, add `temo-odoo` as collaborator, share repo URL with team.
