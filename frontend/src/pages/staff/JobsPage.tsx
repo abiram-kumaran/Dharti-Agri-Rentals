@@ -52,7 +52,7 @@ export default function JobsPage() {
         method: 'POST',
         body: JSON.stringify({
           final_area_acres: finalArea,
-          resolution_note: note.trim(),
+          reason: note.trim(),
         }),
       }),
     onSuccess: () => {

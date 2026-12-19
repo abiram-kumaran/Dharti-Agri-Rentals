@@ -20,7 +20,7 @@ from apps.billing.models import (
 from apps.catalog.models import GroupRate, Machine, Operator, OperatorUnavailability, ServiceType
 from apps.common.money import quantize_money
 from apps.farmers.models import Farmer, FarmerGroup, Field, FromUnit, GroupMember, Village
-from apps.maintenance.models import Breakdown, ServiceRecord, SparePart
+from apps.maintenance.models import Breakdown, Loan, ServiceRecord, SparePart, SubsidyClaim
 from apps.notifications.models import Outbox
 from apps.notifications.services import enqueue
 from apps.operations.models import FuelLog, Job
@@ -707,3 +707,91 @@ def seed_scenarios(
             dedupe_key="seed:dead:1",
         )
         Outbox.objects.filter(pk=dead.pk).update(status=Outbox.Status.DEAD, attempts=5)
+
+    # Scenario 7: Tractor Loan EMIs & 40% Harvester Subsidy Claim (PS p.5)
+    if not Loan.objects.exists():
+        trc1 = Machine.objects.filter(asset_code="TRC-01").first()
+        trc2 = Machine.objects.filter(asset_code="TRC-02").first()
+        cmb2 = Machine.objects.filter(asset_code="CMB-02").first()
+        if trc1:
+            Loan.objects.create(
+                machine=trc1,
+                emi_amount=Decimal("14500.00"),
+                due_day=5,
+                remaining_emis=18,
+            )
+        if trc2:
+            Loan.objects.create(
+                machine=trc2,
+                emi_amount=Decimal("15200.00"),
+                due_day=10,
+                remaining_emis=12,
+            )
+        if cmb2:
+            Loan.objects.create(
+                machine=cmb2,
+                emi_amount=Decimal("38500.00"),
+                due_day=15,
+                remaining_emis=24,
+            )
+    if not SubsidyClaim.objects.exists():
+        cmb2 = Machine.objects.filter(asset_code="CMB-02").first()
+        if cmb2:
+            SubsidyClaim.objects.create(
+                machine=cmb2,
+                scheme="SMAM Combine Harvester Subsidy (MP)",
+                percent=Decimal("40.00"),
+                eligible_cost=Decimal("2200000.00"),
+                claim_amount=Decimal("880000.00"),
+                cap_note="40% indicative claim; subject to MP state/scheme cap",
+                status="FILED",
+                filed_on=today - timedelta(days=25),
+            )
+
+    # Scenario 8: One live DISPUTED job (PS p.4: 12 bigha claimed vs 3.80 ac recorded)
+    if not Job.objects.filter(status=Job.Status.DISPUTED).exists():
+        disputed_farmer = farmers[3]
+        df_fields = fields_by_farmer.get(str(disputed_farmer.id))
+        if df_fields:
+            trc3 = Machine.objects.get(asset_code="TRC-03")
+            rot3 = Machine.objects.get(asset_code="ROT-03")
+            op3 = Operator.objects.order_by("id")[2]
+            d_start = _ist(today - timedelta(days=1), 7, 0)
+            d_end = _ist(today - timedelta(days=1), 11, 0)
+            dbk = Booking.objects.create(
+                farmer=disputed_farmer,
+                field=df_fields[0],
+                service_type=services["TRACTOR_ROTAVATOR"],
+                window_start=d_start,
+                window_end=d_end,
+                est_acres=Decimal("3.00"),
+                est_hours=Decimal("3.00"),
+                source="CALL",
+                status=Booking.Status.COMPLETED,
+                notes="[DEMO:DISPUTE] Claimed 12 bigha, wet black soil",
+                created_by=manager,
+            )
+            dasgn = Assignment.objects.create(
+                booking=dbk,
+                machine=trc3,
+                implement=rot3,
+                operator=op3,
+                work_period=_rng(d_start, d_end),
+                blocked_period=_rng(d_start - timedelta(minutes=30), d_end + timedelta(minutes=30)),
+                status=Assignment.Status.DONE,
+                created_by=manager,
+            )
+            Job.objects.create(
+                assignment=dasgn,
+                client_uuid=uuid.uuid5(uuid.NAMESPACE_DNS, "dharti-demo-disputed-job"),
+                status=Job.Status.DISPUTED,
+                started_at=d_start,
+                ended_at=d_end,
+                start_hour_meter=Decimal("1200.00"),
+                end_hour_meter=Decimal("1204.00"),
+                claimed_area_acres=Decimal("3.00"),
+                recorded_area_acres=Decimal("3.85"),
+                area_method=Job.AreaMethod.OPERATOR_ESTIMATE,
+                discrepancy_flag=True,
+                dispute_note="Farmer says field is 12 bigha (3.0 ac); stuck in black soil",
+            )

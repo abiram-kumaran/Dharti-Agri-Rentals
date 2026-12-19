@@ -29,6 +29,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 MaintenanceRoles = [IsAuthenticated, HasRole("OWNER", "MANAGER", "MECHANIC")]
+FinanceReadRoles = [IsAuthenticated, HasRole("OWNER", "MANAGER")]
+OwnerOnly = [IsAuthenticated, HasRole("OWNER")]
 
 
 def _paginated(request, rows, payload):
@@ -80,7 +82,10 @@ class ServiceRecordListCreateView(APIView):
 
 
 class BreakdownListCreateView(APIView):
-    permission_classes = MaintenanceRoles
+    def get_permissions(self):
+        if self.request.method == "POST":
+            return [IsAuthenticated(), HasRole("OWNER", "MANAGER", "MECHANIC", "OPERATOR")()]
+        return [IsAuthenticated(), HasRole("OWNER", "MANAGER", "MECHANIC")()]
 
     @extend_schema(responses={200: OpenApiTypes.OBJECT})
     def get(self, request):
@@ -219,7 +224,10 @@ class PartLowStockView(APIView):
 
 
 class SubsidyClaimListCreateView(APIView):
-    permission_classes = MaintenanceRoles
+    def get_permissions(self):
+        if self.request.method == "POST":
+            return [IsAuthenticated(), HasRole("OWNER")()]
+        return [IsAuthenticated(), HasRole("OWNER", "MANAGER")()]
 
     @extend_schema(responses={200: OpenApiTypes.OBJECT})
     def get(self, request):
@@ -241,7 +249,7 @@ class SubsidyClaimListCreateView(APIView):
 
 
 class LoanListView(APIView):
-    permission_classes = MaintenanceRoles
+    permission_classes = FinanceReadRoles
 
     @extend_schema(responses={200: OpenApiTypes.OBJECT})
     def get(self, request):

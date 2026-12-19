@@ -386,7 +386,19 @@ def test_operator_pay_endpoint_and_mark_paid(
         == 403
     )
 
-    mark = manager_client.post(
+    # Only Owner approves payroll disbursements; Manager gets 403.
+    assert (
+        manager_client.post(
+            f"/api/v1/operators/{operator.pk}/pay/mark-paid",
+            {"period": "2026-12"},
+            format="json",
+        ).status_code
+        == 403
+    )
+    owner_client = APIClient()
+    owner_client.force_authenticate(user=owner)
+
+    mark = owner_client.post(
         f"/api/v1/operators/{operator.pk}/pay/mark-paid",
         {"period": "2026-12"},
         format="json",
@@ -396,7 +408,7 @@ def test_operator_pay_endpoint_and_mark_paid(
     assert mark.json()["unpaid_amount"] == "0.00"
     entry.refresh_from_db()
     assert entry.paid_on == timezone.localdate()
-    replay = manager_client.post(
+    replay = owner_client.post(
         f"/api/v1/operators/{operator.pk}/pay/mark-paid",
         {"period": "2026-12"},
         format="json",

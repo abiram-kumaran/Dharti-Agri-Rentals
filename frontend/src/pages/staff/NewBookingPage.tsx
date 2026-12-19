@@ -39,6 +39,8 @@ export default function NewBookingPage() {
   const qc = useQueryClient()
   const [params] = useSearchParams()
 
+  const [mode, setMode] = useState<'single' | 'group'>('single')
+  const [groupId, setGroupId] = useState('')
   const [phone, setPhone] = useState(params.get('phone') || '')
   const [farmerName, setFarmerName] = useState('')
   const [villageId, setVillageId] = useState<string>('')
@@ -64,6 +66,44 @@ export default function NewBookingPage() {
   const { data: services = [] } = useQuery({
     queryKey: ['service-types'],
     queryFn: () => apiJson<ServiceType[]>('/api/v1/service-types'),
+  })
+  const { data: groups = [] } = useQuery({
+    queryKey: ['groups'],
+    queryFn: () =>
+      apiJson<Array<{ id: number; name: string; member_count?: number; village?: { name: string } | string }>>('/api/v1/groups'),
+    enabled: mode === 'group',
+  })
+
+  const groupSubmitMutation = useMutation({
+    mutationFn: () => {
+      const payload: Record<string, unknown> = {
+        group_id: Number(groupId || groups[0]?.id),
+        service_type: serviceCode,
+        window_start: `${windowStart}:00+05:30`,
+        window_end: `${windowEnd}:00+05:30`,
+        source,
+        notes: notes.trim() || 'Group booking created by staff',
+      }
+      if (serviceCode === 'SEED_DRILL') payload.crop = crop
+      return apiJson<{ parent: { token_no: number }; confirmed: number; waitlisted: number }>(
+        '/api/v1/bookings/group',
+        { method: 'POST', body: JSON.stringify(payload) },
+      )
+    },
+    onSuccess: (res) => {
+      setFormError(null)
+      toast.success(
+        `Group booking #${res.parent.token_no}: ${res.confirmed} confirmed, ${res.waitlisted} waitlisted`,
+      )
+      void qc.invalidateQueries({ queryKey: ['bookings'] })
+      void qc.invalidateQueries({ queryKey: ['queue'] })
+      navigate('/app/bookings')
+    },
+    onError: (err) => {
+      const msg = getErrorMessage(err)
+      setFormError(msg)
+      toast.error(msg)
+    },
   })
 
   useEffect(() => {
@@ -178,8 +218,102 @@ export default function NewBookingPage() {
     <div className="max-w-3xl space-y-5">
       <PageHeader
         title="New Booking"
-        subtitle="Create a booking on behalf of a farmer with live bigha→acres conversion & Hindi confirmation preview."
+        subtitle="Single farmer or Sarpanch group booking (20 families at group rate) with Hindi confirmation preview."
+        actions={
+          <div className="inline-flex rounded-full bg-white border border-border p-1">
+            <button
+              type="button"
+              onClick={() => setMode('single')}
+              className={`px-3.5 py-1 rounded-full text-xs font-semibold ${
+                mode === 'single' ? 'bg-primary text-primary-foreground' : 'text-foreground'
+              }`}
+            >
+              Single Farmer
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode('group')}
+              className={`px-3.5 py-1 rounded-full text-xs font-semibold ${
+                mode === 'group' ? 'bg-primary text-primary-foreground' : 'text-foreground'
+              }`}
+            >
+              Group (Sarpanch)
+            </button>
+          </div>
+        }
       />
+
+      {mode === 'group' ? (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            groupSubmitMutation.mutate()
+          }}
+          className="bg-white rounded-2xl border border-border p-6 space-y-4 shadow-soft"
+        >
+          {formError && (
+            <div role="alert" className="bg-destructive/10 border border-destructive text-destructive rounded-xl p-3 text-sm">
+              {formError}
+            </div>
+          )}
+          <div>
+            <label htmlFor="grp-select" className="block text-xs font-medium mb-1">Farmer Group</label>
+            <select
+              id="grp-select"
+              value={groupId || String(groups[0]?.id || '')}
+              onChange={(e) => setGroupId(e.target.value)}
+              className="w-full"
+            >
+              {groups.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.name} {g.member_count ? `(${g.member_count} families)` : ''}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium mb-1">Service Type</label>
+              <select value={serviceCode} onChange={(e) => setServiceCode(e.target.value)} className="w-full">
+                {services.filter((s) => s.code !== 'SMALL_TOOL').map((s) => (
+                  <option key={s.code} value={s.code}>{s.name} (base ₹{s.base_rate}/{s.pricing_unit})</option>
+                ))}
+              </select>
+            </div>
+            {serviceCode === 'SEED_DRILL' && (
+              <div>
+                <label className="block text-xs font-medium mb-1">Crop</label>
+                <select value={crop} onChange={(e) => setCrop(e.target.value)} className="w-full">
+                  <option value="SOYBEAN">Soybean</option>
+                  <option value="WHEAT">Wheat</option>
+                </select>
+              </div>
+            )}
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium mb-1">Window Start (IST)</label>
+              <input type="datetime-local" required value={windowStart} onChange={(e) => setWindowStart(e.target.value)} className="w-full" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium mb-1">Window End (IST)</label>
+              <input type="datetime-local" required value={windowEnd} onChange={(e) => setWindowEnd(e.target.value)} className="w-full" />
+            </div>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Automatically fans out child bookings for every member family using the group&apos;s agreed rate (e.g. Sanwer Sarpanch Group: ₹850/acre for Seed Drill).
+          </p>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => navigate('/app/bookings')} className="px-4 py-2 rounded-lg border border-border text-sm">
+              Cancel
+            </button>
+            <button type="submit" disabled={groupSubmitMutation.isPending} className="px-6 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium">
+              {groupSubmitMutation.isPending ? 'Creating batch...' : 'Create Group Booking'}
+            </button>
+          </div>
+        </form>
+      ) : (
+      <>
 
       {result && (
         <div className="bg-white rounded-2xl border-2 border-success p-5 space-y-3 shadow-soft">
@@ -440,6 +574,8 @@ export default function NewBookingPage() {
           </button>
         </div>
       </form>
+      </>
+      )}
     </div>
   )
 }

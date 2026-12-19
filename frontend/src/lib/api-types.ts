@@ -10,6 +10,7 @@ export interface User {
   phone: string
   name: string
   role: UserRole
+  operator_id?: number | null
   created_at: string
   updated_at: string
 }

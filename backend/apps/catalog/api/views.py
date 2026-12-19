@@ -171,6 +171,10 @@ class OperatorUnavailabilityView(APIView):
     @extend_schema(responses={200: UnavailabilitySerializer(many=True)})
     def get(self, request, pk):
         operator = services.get_operator_or_404(pk)
+        if request.user.role == "OPERATOR":
+            own = operator.user_id and operator.user_id == request.user.pk
+            if not own:
+                raise NotFound("Operator not found.")
         return Response(
             UnavailabilitySerializer(selectors.list_unavailability(operator), many=True).data
         )

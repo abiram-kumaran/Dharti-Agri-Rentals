@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { useAuth } from '@/lib/auth-context'
 import { apiJson } from '@/lib/api-client'
 import { getErrorMessage } from '@/lib/error-mapper'
 import {
@@ -33,7 +34,9 @@ interface OperatorItem {
 }
 
 export default function FleetPage() {
+  const { user } = useAuth()
   const qc = useQueryClient()
+  const canManageOperators = user?.role === 'OWNER' || user?.role === 'MANAGER'
   const [tab, setTab] = useState<'machines' | 'operators'>('machines')
   const [leaveOp, setLeaveOp] = useState<OperatorItem | null>(null)
   const [leaveStart, setLeaveStart] = useState('')
@@ -48,6 +51,7 @@ export default function FleetPage() {
   const { data: operators = [], isLoading: oLoading, error: oErr, refetch: oRefetch } = useQuery({
     queryKey: ['operators'],
     queryFn: () => apiJson<OperatorItem[]>('/api/v1/operators'),
+    enabled: canManageOperators,
   })
 
   const leaveMutation = useMutation({
@@ -72,23 +76,29 @@ export default function FleetPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Fleet & Operators"
-        subtitle={`${machines.length} machines/implements · ${operators.length} operators`}
+        title={canManageOperators ? 'Fleet & Operators' : 'Fleet Status'}
+        subtitle={
+          canManageOperators
+            ? `${machines.length} machines/implements · ${operators.length} operators`
+            : `${machines.length} machines/implements — engine hours & service meters`
+        }
         actions={
-          <div className="inline-flex rounded-full bg-white border border-border p-1">
-            {(['machines', 'operators'] as const).map((t) => (
-              <button
-                key={t}
-                type="button"
-                onClick={() => setTab(t)}
-                className={`px-4 py-1.5 rounded-full text-xs font-semibold capitalize ${
-                  tab === t ? 'bg-primary text-primary-foreground' : 'text-foreground'
-                }`}
-              >
-                {t}
-              </button>
-            ))}
-          </div>
+          canManageOperators ? (
+            <div className="inline-flex rounded-full bg-white border border-border p-1">
+              {(['machines', 'operators'] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => setTab(t)}
+                  className={`px-4 py-1.5 rounded-full text-xs font-semibold capitalize ${
+                    tab === t ? 'bg-primary text-primary-foreground' : 'text-foreground'
+                  }`}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+          ) : undefined
         }
       />
 
@@ -136,7 +146,7 @@ export default function FleetPage() {
         </>
       )}
 
-      {tab === 'operators' && (
+      {tab === 'operators' && canManageOperators && (
         <>
           {oLoading && <LoadingCard />}
           {oErr && <ErrorBanner error={oErr} onRetry={() => oRefetch()} />}

@@ -35,7 +35,7 @@ async function initApp() {
         <AuthProvider>
           <BrowserRouter>
             <App />
-            <Toaster position="top-right" richColors />
+            <Toaster position="bottom-right" richColors />
           </BrowserRouter>
         </AuthProvider>
       </QueryClientProvider>

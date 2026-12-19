@@ -534,8 +534,39 @@ def test_parts_api_crud_low_stock_use_and_permissions(tractor, mechanic_client, 
 # --------------------------------------------------------------------------- subsidy & loans
 
 
-def test_subsidy_claims_and_loans_api(tractor, mechanic_client, operator_client):
-    resp = mechanic_client.post(
+def test_subsidy_claims_and_loans_api(owner, manager, tractor, mechanic_client, operator_client):
+    from rest_framework.test import APIClient
+
+    owner_client = APIClient()
+    owner_client.force_authenticate(user=owner)
+    manager_client = APIClient()
+    manager_client.force_authenticate(user=manager)
+
+    # Mechanic and Operator are strictly blocked from financial claims/loans.
+    assert (
+        mechanic_client.post(
+            "/api/v1/subsidy-claims",
+            {"machine_id": tractor.pk, "scheme": "SMAM", "eligible_cost": "100000.00"},
+            format="json",
+        ).status_code
+        == 403
+    )
+    assert mechanic_client.get("/api/v1/subsidy-claims").status_code == 403
+    assert mechanic_client.get("/api/v1/loans").status_code == 403
+    assert operator_client.get("/api/v1/subsidy-claims").status_code == 403
+
+    # Manager can view claims/loans, but only Owner can file a claim.
+    assert manager_client.get("/api/v1/subsidy-claims").status_code == 200
+    assert (
+        manager_client.post(
+            "/api/v1/subsidy-claims",
+            {"machine_id": tractor.pk, "scheme": "SMAM", "eligible_cost": "100000.00"},
+            format="json",
+        ).status_code
+        == 403
+    )
+
+    resp = owner_client.post(
         "/api/v1/subsidy-claims",
         {
             "machine_id": tractor.pk,
@@ -552,18 +583,29 @@ def test_subsidy_claims_and_loans_api(tractor, mechanic_client, operator_client)
     assert body["status"] == "DRAFT"
     assert body["cap_note"].startswith("Check state cap")
 
-    listing = mechanic_client.get("/api/v1/subsidy-claims")
+    listing = owner_client.get("/api/v1/subsidy-claims")
     assert listing.status_code == 200
     assert listing.json()["count"] == 1
-    assert operator_client.get("/api/v1/subsidy-claims").status_code == 403
 
     Loan.objects.create(
         machine=tractor, emi_amount=Decimal("12000.00"), due_day=10, remaining_emis=24
     )
-    loans = mechanic_client.get("/api/v1/loans")
+    loans = owner_client.get("/api/v1/loans")
     assert loans.status_code == 200
     assert loans.json()["results"][0]["emi_amount"] == "12000.00"
     assert loans.json()["results"][0]["machine"]["asset_code"] == "TRC-01"
+    assert manager_client.get("/api/v1/loans").status_code == 200
+    assert mechanic_client.get("/api/v1/loans").status_code == 403
+    assert operator_client.get("/api/v1/loans").status_code == 403
+
+    # Field operator can REPORT a breakdown directly so the mechanic is alerted immediately.
+    op_bd = operator_client.post(
+        "/api/v1/breakdowns",
+        {"machine_id": tractor.pk, "description": "Field radiator leak"},
+        format="json",
+    )
+    assert op_bd.status_code == 201
+    assert operator_client.get("/api/v1/breakdowns").status_code == 403
 
 
 def test_pb_notification_templates_fill_every_placeholder():

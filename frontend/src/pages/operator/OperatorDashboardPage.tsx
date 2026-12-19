@@ -1,7 +1,8 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Wifi, WifiOff, RefreshCw, Play, Fuel, PauseCircle, CheckCircle2, AlertTriangle } from 'lucide-react'
+import { Wifi, WifiOff, RefreshCw, Play, Fuel, PauseCircle, CheckCircle2, AlertTriangle, Camera, CalendarOff } from 'lucide-react'
 import { toast } from 'sonner'
+import { useAuth } from '@/lib/auth-context'
 import { apiJson } from '@/lib/api-client'
 import { getErrorMessage } from '@/lib/error-mapper'
 import { opDb, type QueuedAction } from '@/offline/db'
@@ -21,7 +22,7 @@ interface OpAssignment {
   farmer: { name: string; phone: string; village?: string }
   field?: { label: string; area_acres: string; entered_value?: string; entered_unit?: string }
   service?: { code: string; name: string; name_hi?: string }
-  machine?: { asset_code: string; engine_hours?: string } | null
+  machine?: { id?: number; asset_code: string; engine_hours?: string } | null
   implement?: { asset_code: string } | null
   job?: { id: number; status: string; start_hour_meter: string; end_hour_meter: string | null; final_area_acres: string | null; recorded_area_acres: string | null } | null
 }
@@ -33,6 +34,7 @@ function getServiceLabel(a: OpAssignment, lang: 'hi' | 'en'): string {
 }
 
 export default function OperatorDashboardPage() {
+  const { user, logout } = useAuth()
   const qc = useQueryClient()
   const [online, setOnline] = useState(navigator.onLine)
   const [lang, setLang] = useState<'hi' | 'en'>('hi')
@@ -42,6 +44,12 @@ export default function OperatorDashboardPage() {
   const [startMeter, setStartMeter] = useState('1000')
   const [endMeter, setEndMeter] = useState('1003')
   const [area, setArea] = useState('3.00')
+  const [finishPhoto, setFinishPhoto] = useState<File | null>(null)
+  const [bdDesc, setBdDesc] = useState('')
+  const [showLeave, setShowLeave] = useState(false)
+  const [leaveStart, setLeaveStart] = useState('')
+  const [leaveEnd, setLeaveEnd] = useState('')
+  const [leaveReason, setLeaveReason] = useState('Own field work')
   const [idleMinutes, setIdleMinutes] = useState('30')
   const [idleReason, setIdleReason] = useState('STUCK_IN_SOIL')
   const [fuelLitres, setFuelLitres] = useState('10')
@@ -189,14 +197,63 @@ export default function OperatorDashboardPage() {
           >
             {lang === 'hi' ? 'EN' : 'हिंदी'}
           </button>
+          <button
+            type="button"
+            onClick={logout}
+            className="text-xs font-semibold px-3 py-1.5 rounded-full bg-white border border-border text-destructive"
+          >
+            {lang === 'hi' ? 'लॉगआउट' : 'Logout'}
+          </button>
         </div>
       </div>
 
       {!selected ? (
         <div className="space-y-3">
-          <h2 className="text-2xl font-display text-primary">
-            {lang === 'hi' ? 'आज के काम' : "Today's Assignments"}
-          </h2>
+          <div className="flex items-center justify-between">
+            <h2 className="text-2xl font-display text-primary">
+              {lang === 'hi' ? 'आज के काम' : "Today's Assignments"}
+            </h2>
+            {user?.operator_id && (
+              <button
+                type="button"
+                onClick={() => setShowLeave((v) => !v)}
+                className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-full bg-white border border-border"
+              >
+                <CalendarOff size={13} /> {lang === 'hi' ? 'छुट्टी' : 'Leave'}
+              </button>
+            )}
+          </div>
+          {showLeave && user?.operator_id && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                void apiJson(`/api/v1/operators/${user.operator_id}/unavailability`, {
+                  method: 'POST',
+                  body: JSON.stringify({
+                    start: `${leaveStart}:00+05:30`,
+                    end: `${leaveEnd}:00+05:30`,
+                    reason: leaveReason.trim(),
+                  }),
+                })
+                  .then(() => {
+                    toast.success(lang === 'hi' ? 'छुट्टी दर्ज हो गई' : 'Leave saved & schedule replanned')
+                    setShowLeave(false)
+                  })
+                  .catch((err) => toast.error(getErrorMessage(err)))
+              }}
+              className="bg-white rounded-2xl border border-warning p-4 space-y-2 shadow-soft"
+            >
+              <div className="text-xs font-semibold text-foreground">
+                {lang === 'hi' ? 'अपनी छुट्टी दर्ज करें' : 'Request Own Leave'}
+              </div>
+              <input type="datetime-local" required value={leaveStart} onChange={(e) => setLeaveStart(e.target.value)} className="w-full min-h-[42px] text-xs" />
+              <input type="datetime-local" required value={leaveEnd} onChange={(e) => setLeaveEnd(e.target.value)} className="w-full min-h-[42px] text-xs" />
+              <input type="text" required value={leaveReason} onChange={(e) => setLeaveReason(e.target.value)} placeholder="Reason" className="w-full min-h-[42px] text-xs" />
+              <button type="submit" className="w-full min-h-[44px] bg-primary text-primary-foreground rounded-xl text-xs font-semibold">
+                {lang === 'hi' ? 'छुट्टी भेजें' : 'Submit Leave'}
+              </button>
+            </form>
+          )}
           {isLoading && assignments.length === 0 && (
             <div className="bg-white rounded-2xl p-8 text-center text-sm text-muted-foreground">
               Loading...
@@ -349,9 +406,42 @@ export default function OperatorDashboardPage() {
                 </h3>
                 <input type="number" inputMode="decimal" value={endMeter} onChange={(e) => setEndMeter(e.target.value)} placeholder="End Hour Meter" className="w-full min-h-[48px]" />
                 <input type="number" inputMode="decimal" value={area} onChange={(e) => setArea(e.target.value)} placeholder="Recorded Area (acres)" className="w-full min-h-[48px]" />
+                <label className="flex items-center gap-2 border border-dashed border-primary/50 rounded-xl px-3 py-3 text-xs cursor-pointer bg-background">
+                  <Camera size={16} className="text-primary flex-shrink-0" />
+                  <span className="truncate">
+                    {finishPhoto ? finishPhoto.name : (lang === 'hi' ? 'खेत की फोटो लें (वैकल्पिक)' : 'Capture field photo (optional)')}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png"
+                    capture="environment"
+                    className="hidden"
+                    onChange={(e) => setFinishPhoto(e.target.files?.[0] || null)}
+                  />
+                </label>
                 <button
                   type="button"
-                  onClick={() =>
+                  onClick={() => {
+                    if (finishPhoto && navigator.onLine) {
+                      const fd = new FormData()
+                      fd.append('end_hour_meter', endMeter)
+                      fd.append('recorded_area_acres', area)
+                      fd.append('area_method', 'OPERATOR_ESTIMATE')
+                      fd.append('ended_at', new Date().toISOString())
+                      fd.append('finish_photo', finishPhoto)
+                      void apiJson(`/api/v1/jobs/${selected.job!.id}/finish`, { method: 'POST', body: fd })
+                        .then(async () => {
+                          setFinishPhoto(null)
+                          toast.success(lang === 'hi' ? 'फोटो सहित काम पूरा हुआ' : 'Finished with photo')
+                          const fresh = await qc.fetchQuery({
+                            queryKey: ['op-assignments'],
+                            queryFn: () => apiJson<{ count: number; results: OpAssignment[] }>('/api/v1/operators/me/assignments'),
+                          })
+                          setSelected(fresh.results.find((a) => a.id === selected.id) || null)
+                        })
+                        .catch((err) => toast.error(getErrorMessage(err)))
+                      return
+                    }
                     void submitAction(
                       'FINISH',
                       `/api/v1/jobs/${selected.job!.id}/finish`,
@@ -363,12 +453,52 @@ export default function OperatorDashboardPage() {
                       },
                       lang === 'hi' ? 'काम पूरा हुआ — पुष्टि बाकी' : 'Job finished — awaiting confirm',
                     )
-                  }
+                  }}
                   className="w-full min-h-[52px] bg-primary text-primary-foreground rounded-xl font-semibold"
                 >
                   {lang === 'hi' ? 'काम समाप्त करें' : 'Submit Finish'}
                 </button>
               </div>
+
+              {selected.machine?.id && (
+                <div className="bg-white rounded-2xl border border-destructive/30 p-4 space-y-2 shadow-soft">
+                  <div className="text-xs font-semibold text-destructive flex items-center gap-1.5">
+                    <AlertTriangle size={14} /> {lang === 'hi' ? 'मशीन खराब? तुरंत मैकेनिक को बताएं' : 'Machine Breakdown? Alert Mechanic'}
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={bdDesc}
+                      onChange={(e) => setBdDesc(e.target.value)}
+                      placeholder={lang === 'hi' ? 'समस्या लिखें (जैसे बेल्ट टूट गई)' : 'Issue description'}
+                      className="flex-1 min-h-[44px] text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!bdDesc.trim()) return
+                        void apiJson('/api/v1/breakdowns', {
+                          method: 'POST',
+                          body: JSON.stringify({
+                            machine_id: selected.machine!.id,
+                            job_id: selected.job!.id,
+                            description: bdDesc.trim(),
+                          }),
+                        })
+                          .then(() => {
+                            setBdDesc('')
+                            toast.success(lang === 'hi' ? 'मैकेनिक को अलर्ट भेजा गया!' : 'Mechanic alerted immediately!')
+                            void qc.invalidateQueries({ queryKey: ['op-assignments'] })
+                          })
+                          .catch((err) => toast.error(getErrorMessage(err)))
+                      }}
+                      className="px-3 bg-destructive text-white rounded-xl text-xs font-semibold"
+                    >
+                      {lang === 'hi' ? 'अलर्ट' : 'Alert'}
+                    </button>
+                  </div>
+                </div>
+              )}
             </>
           )}
 

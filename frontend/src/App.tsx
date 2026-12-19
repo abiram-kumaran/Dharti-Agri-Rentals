@@ -1,5 +1,7 @@
+import React from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from './lib/auth-context'
+import type { UserRole } from './lib/api-types'
 import LoginPage from './pages/auth/LoginPage'
 import NotFoundPage from './pages/NotFoundPage'
 import ForbiddenPage from './pages/ForbiddenPage'
@@ -13,6 +15,7 @@ import NewBookingPage from './pages/staff/NewBookingPage'
 import SchedulePage from './pages/staff/SchedulePage'
 import FarmersPage from './pages/staff/FarmersPage'
 import FleetPage from './pages/staff/FleetPage'
+import FuelLogsPage from './pages/staff/FuelLogsPage'
 import JobsPage from './pages/staff/JobsPage'
 import ToolsPage from './pages/staff/ToolsPage'
 import MaintenancePage from './pages/staff/MaintenancePage'
@@ -30,6 +33,21 @@ function RedirectToLogin() {
       ? `/login?next=${encodeURIComponent(next)}`
       : '/login'
   return <Navigate to={target} replace />
+}
+
+function RequireRole({ roles, children }: { roles: UserRole[]; children: React.ReactElement }) {
+  const { user } = useAuth()
+  if (!user || !roles.includes(user.role)) {
+    return <ForbiddenPage embedded />
+  }
+  return children
+}
+
+function roleHome(role?: UserRole): string {
+  if (role === 'OPERATOR') return '/op'
+  if (role === 'MECHANIC') return '/app/maintenance'
+  if (role === 'OWNER' || role === 'MANAGER') return '/app'
+  return '/queue'
 }
 
 export default function App() {
@@ -72,19 +90,31 @@ export default function App() {
       </Route>
 
       <Route path="/app" element={isStaffRole ? <StaffLayout /> : <ForbiddenPage />}>
-        <Route index element={<DashboardPage />} />
-        <Route path="intake" element={<IntakePage />} />
-        <Route path="bookings" element={<BookingsPage />} />
-        <Route path="bookings/new" element={<NewBookingPage />} />
-        <Route path="schedule" element={<SchedulePage />} />
-        <Route path="farmers" element={<FarmersPage />} />
-        <Route path="fleet" element={<FleetPage />} />
-        <Route path="jobs" element={<JobsPage />} />
-        <Route path="tools" element={<ToolsPage />} />
-        <Route path="maintenance" element={<MaintenancePage />} />
-        <Route path="billing" element={<BillingPage />} />
-        <Route path="messages" element={<MessagesPage />} />
-        <Route path="settings" element={<SettingsPage />} />
+        <Route
+          index
+          element={
+            user.role === 'MECHANIC' ? (
+              <Navigate to="/app/maintenance" replace />
+            ) : (
+              <RequireRole roles={['OWNER', 'MANAGER']}>
+                <DashboardPage />
+              </RequireRole>
+            )
+          }
+        />
+        <Route path="intake" element={<RequireRole roles={['OWNER', 'MANAGER']}><IntakePage /></RequireRole>} />
+        <Route path="bookings" element={<RequireRole roles={['OWNER', 'MANAGER']}><BookingsPage /></RequireRole>} />
+        <Route path="bookings/new" element={<RequireRole roles={['OWNER', 'MANAGER']}><NewBookingPage /></RequireRole>} />
+        <Route path="schedule" element={<RequireRole roles={['OWNER', 'MANAGER']}><SchedulePage /></RequireRole>} />
+        <Route path="farmers" element={<RequireRole roles={['OWNER', 'MANAGER']}><FarmersPage /></RequireRole>} />
+        <Route path="fleet" element={<RequireRole roles={['OWNER', 'MANAGER', 'MECHANIC']}><FleetPage /></RequireRole>} />
+        <Route path="fuel" element={<RequireRole roles={['OWNER', 'MANAGER', 'MECHANIC']}><FuelLogsPage /></RequireRole>} />
+        <Route path="jobs" element={<RequireRole roles={['OWNER', 'MANAGER']}><JobsPage /></RequireRole>} />
+        <Route path="tools" element={<RequireRole roles={['OWNER', 'MANAGER', 'MECHANIC']}><ToolsPage /></RequireRole>} />
+        <Route path="maintenance" element={<RequireRole roles={['OWNER', 'MANAGER', 'MECHANIC']}><MaintenancePage /></RequireRole>} />
+        <Route path="billing" element={<RequireRole roles={['OWNER', 'MANAGER']}><BillingPage /></RequireRole>} />
+        <Route path="messages" element={<RequireRole roles={['OWNER', 'MANAGER']}><MessagesPage /></RequireRole>} />
+        <Route path="settings" element={<RequireRole roles={['OWNER']}><SettingsPage /></RequireRole>} />
       </Route>
 
       <Route path="/op" element={isOperatorRole ? <OperatorLayout /> : <ForbiddenPage />}>
@@ -94,19 +124,7 @@ export default function App() {
       {!isStaffRole && <Route path="/app/*" element={<ForbiddenPage />} />}
       {!isOperatorRole && <Route path="/op/*" element={<ForbiddenPage />} />}
 
-      <Route
-        path="/"
-        element={
-          isStaffRole ? (
-            <Navigate to="/app" replace />
-          ) : isOperatorRole ? (
-            <Navigate to="/op" replace />
-          ) : (
-            <Navigate to="/queue" replace />
-          )
-        }
-      />
-
+      <Route path="/" element={<Navigate to={roleHome(user.role)} replace />} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   )

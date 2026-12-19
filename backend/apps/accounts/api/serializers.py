@@ -5,10 +5,16 @@ from rest_framework import serializers
 
 
 class UserSerializer(serializers.ModelSerializer):
+    operator_id = serializers.SerializerMethodField()
+
     class Meta:
         model = User
-        fields = ["id", "phone", "name", "role", "is_active", "created_at"]
+        fields = ["id", "phone", "name", "role", "is_active", "operator_id", "created_at"]
         read_only_fields = fields
+
+    def get_operator_id(self, obj) -> int | None:
+        profile = getattr(obj, "operator_profile", None)
+        return profile.pk if profile is not None else None
 
 
 class LoginSerializer(serializers.Serializer):

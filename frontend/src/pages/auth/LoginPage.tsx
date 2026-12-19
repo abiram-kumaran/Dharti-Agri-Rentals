@@ -19,11 +19,17 @@ const loginSchema = z.object({
 type LoginFormData = z.infer<typeof loginSchema>
 
 const DEMO_ACCOUNTS: Array<{ role: string; phone: string; note: string }> = [
-  { role: 'Owner', phone: '9876500001', note: 'Full access' },
-  { role: 'Manager', phone: '9876500002', note: 'Operations' },
-  { role: 'Mechanic', phone: '9876500003', note: 'Maintenance' },
-  { role: 'Operator', phone: '9876500101', note: 'Field PWA' },
+  { role: 'Owner', phone: '9876500001', note: 'P&L, Payroll, Loans, Settings' },
+  { role: 'Manager', phone: '9876500002', note: 'Ops, Queue, Tools, Dues' },
+  { role: 'Mechanic', phone: '9876500003', note: 'Service, Parts, Fuel' },
+  { role: 'Operator', phone: '9876500101', note: 'Hindi Field PWA' },
 ]
+
+function roleHome(role: UserRole): string {
+  if (role === 'OPERATOR') return '/op'
+  if (role === 'MECHANIC') return '/app/maintenance'
+  return '/app'
+}
 
 function isSafeNext(next: string | null, role: UserRole): string | null {
   if (!next || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/login')) {
@@ -32,6 +38,14 @@ function isSafeNext(next: string | null, role: UserRole): string | null {
   const isStaff = role === 'OWNER' || role === 'MANAGER' || role === 'MECHANIC'
   if (next.startsWith('/app') && !isStaff) return null
   if (next.startsWith('/op') && role !== 'OPERATOR') return null
+  if (
+    role === 'MECHANIC' &&
+    next.startsWith('/app') &&
+    !['/app/maintenance', '/app/fleet', '/app/fuel', '/app/tools'].some((p) => next.startsWith(p))
+  ) {
+    return null
+  }
+  if (role === 'MANAGER' && next.startsWith('/app/settings')) return null
   return next
 }
 
@@ -58,8 +72,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (isAuthenticated && user) {
-      const target =
-        isSafeNext(nextParam, user.role) || (user.role === 'OPERATOR' ? '/op' : '/app')
+      const target = isSafeNext(nextParam, user.role) || roleHome(user.role)
       navigate(target, { replace: true })
     }
   }, [isAuthenticated, user, navigate, nextParam])
@@ -72,9 +85,7 @@ export default function LoginPage() {
       setIsSubmitting(true)
       const loggedIn = await login(data)
       toast.success(`Welcome, ${loggedIn.name}`)
-      const target =
-        isSafeNext(nextParam, loggedIn.role) ||
-        (loggedIn.role === 'OPERATOR' ? '/op' : '/app')
+      const target = isSafeNext(nextParam, loggedIn.role) || roleHome(loggedIn.role)
       navigate(target, { replace: true })
     } catch (error) {
       const message = getErrorMessage(error)

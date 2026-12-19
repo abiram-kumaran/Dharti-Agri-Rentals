@@ -181,7 +181,7 @@ class OperatorPayView(APIView):
 
 
 class OperatorPayMarkPaidView(APIView):
-    permission_classes = Staff
+    permission_classes = [IsAuthenticated, HasRole("OWNER")]
 
     @extend_schema(request=MarkOperatorPaidSerializer, responses={200: OpenApiTypes.OBJECT})
     def post(self, request, pk):
