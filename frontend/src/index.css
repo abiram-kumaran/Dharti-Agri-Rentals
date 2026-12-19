@@ -1,0 +1,164 @@
+@import '@fontsource/instrument-serif';
+@import '@fontsource/plus-jakarta-sans';
+@import '@fontsource/noto-sans-devanagari';
+@import '@fontsource/noto-serif-devanagari';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Design tokens (from docs/ui/tokens.css) */
+:root {
+  --primary: 209 74% 23%; /* #0F3C65 Midnight Blue */
+  --primary-foreground: 49 100% 86%; /* #FFF2BA Buttermilk (soft) */
+  --secondary: 49 100% 86%; /* #FFF2BA Buttermilk */
+  --secondary-foreground: 209 74% 23%;
+
+  /* Surfaces & Text */
+  --background: 46 45% 94%; /* #F7F4EA Warm Cream */
+  --foreground: 212 39% 13%; /* #14202E Foreground */
+  --card: 0 0% 100%; /* White */
+  --card-foreground: 212 39% 13%;
+  --muted-foreground: 212 20% 38%;
+  --border: 46 25% 86%;
+  --input: 46 25% 86%;
+
+  /* Status Colors */
+  --success: 154 46% 34%;
+  --warning: 43 76% 57%;
+  --destructive: 6 63% 46%;
+
+  /* Chart Colors */
+  --chart-midnight: 209 74% 23%;
+  --chart-periwinkle: 240 15% 56%;
+  --chart-terracotta: 20 68% 54%;
+  --chart-butter: 46 86% 70%;
+  --chart-rose: 348 73% 73%;
+  --chart-teal: 169 48% 53%;
+
+  /* Shape */
+  --radius: 1rem;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px rgba(15, 60, 101, 0.04);
+  --shadow-md: 0 8px 24px rgba(15, 60, 101, 0.06);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-display;
+  }
+
+  button {
+    @apply transition-colors duration-200;
+  }
+
+  input,
+  textarea,
+  select {
+    @apply border border-input rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary;
+  }
+
+  label {
+    @apply text-sm font-medium;
+  }
+}
+
+@layer components {
+  .card {
+    @apply bg-card rounded-lg border border-border shadow-soft p-4 md:p-6;
+  }
+
+  .btn-primary {
+    @apply bg-primary text-primary-foreground px-4 py-2 rounded-lg hover:opacity-90 transition-opacity;
+  }
+
+  .btn-secondary {
+    @apply bg-secondary text-secondary-foreground px-4 py-2 rounded-lg hover:opacity-90 transition-opacity;
+  }
+
+  .btn-pill {
+    @apply rounded-pill px-4 py-2 font-medium text-sm;
+  }
+
+  .kpi-card {
+    @apply card flex flex-col gap-2;
+  }
+
+  .kpi-value {
+    @apply text-3xl font-display font-bold;
+  }
+
+  .kpi-label {
+    @apply text-sm text-muted-foreground;
+  }
+
+  .status-chip {
+    @apply inline-block px-3 py-1 rounded-pill text-xs font-medium;
+  }
+
+  .status-chip.success {
+    @apply bg-success/20 text-success;
+  }
+
+  .status-chip.warning {
+    @apply bg-warning/20 text-warning;
+  }
+
+  .status-chip.destructive {
+    @apply bg-destructive/20 text-destructive;
+  }
+
+  .status-chip.muted {
+    @apply bg-muted text-muted-foreground;
+  }
+
+  .accent-word {
+    @apply font-italic text-chart-terracotta;
+  }
+
+  .accent-word:lang(hi) {
+    @apply font-normal;
+  }
+
+  .hatch {
+    background-image: repeating-linear-gradient(
+      135deg,
+      hsl(var(--primary)),
+      hsl(var(--primary)) 10px,
+      transparent 10px,
+      transparent 20px
+    );
+  }
+}
+
+@layer utilities {
+  .focus-visible-ring {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary;
+  }
+
+  .text-on-primary {
+    @apply text-primary-foreground;
+  }
+
+  .text-on-secondary {
+    @apply text-secondary-foreground;
+  }
+
+  .no-grey-on-secondary {
+    @apply bg-secondary [&_.text-muted-foreground]:text-foreground;
+  }
+}

@@ -1,0 +1,67 @@
+/* Dharti Agri Rentals Design Tokens */
+/* Primary & Secondary Colors */
+:root {
+  --primary: 209 74% 23%; /* #0F3C65 Midnight Blue */
+  --primary-foreground: 49 100% 86%; /* #FFF2BA Buttermilk (soft) */
+  --secondary: 49 100% 86%; /* #FFF2BA Buttermilk */
+  --secondary-foreground: 209 74% 23%;
+
+  /* Surfaces & Text */
+  --background: 46 45% 94%; /* #F7F4EA Warm Cream */
+  --foreground: 212 39% 13%; /* #14202E Foreground */
+  --card: 0 0% 100%; /* White */
+  --card-foreground: 212 39% 13%;
+  --muted-foreground: 212 20% 38%;
+  --border: 46 25% 86%;
+  --input: 46 25% 86%;
+
+  /* Status Colors */
+  --success: 154 46% 34%;
+  --warning: 43 76% 57%;
+  --destructive: 6 63% 46%;
+
+  /* Chart Colors */
+  --chart-midnight: 209 74% 23%;
+  --chart-periwinkle: 240 15% 56%;
+  --chart-terracotta: 20 68% 54%;
+  --chart-butter: 46 86% 70%;
+  --chart-rose: 348 73% 73%;
+  --chart-teal: 169 48% 53%;
+
+  /* Shape */
+  --radius: 1rem;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px rgba(15, 60, 101, 0.04);
+  --shadow-md: 0 8px 24px rgba(15, 60, 101, 0.06);
+}
+
+/* Text rules */
+.text-on-primary {
+  color: hsl(var(--primary-foreground));
+}
+
+.accent-word {
+  font-style: italic;
+  color: hsl(var(--chart-terracotta));
+}
+
+.accent-word:lang(hi) {
+  font-style: normal;
+}
+
+/* Hatch pattern for travel blocks */
+.hatch {
+  background-image: repeating-linear-gradient(
+    135deg,
+    hsl(var(--primary)),
+    hsl(var(--primary)) 10px,
+    transparent 10px,
+    transparent 20px
+  );
+}
+
+/* Never put grey text on buttermilk */
+.bg-secondary .text-muted-foreground {
+  color: hsl(var(--foreground));
+}
