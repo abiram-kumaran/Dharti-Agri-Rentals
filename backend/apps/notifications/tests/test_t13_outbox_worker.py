@@ -95,6 +95,28 @@ CONTEXTS = {
         "balance_due": "1500.00",
         "due_date": "18-01-2027",
     },
+    "QUEUE_POSITION": {
+        "farmer_name": "Kisan Ram",
+        "service_name": "Tractor + Rotavator",
+        "position": 3,
+        "token_no": 42,
+        "village": "Sanwer",
+        "eta_date": "22-12-2026",
+    },
+    "REPLAN_APPLIED": {
+        "farmer_name": "Kisan Ram",
+        "reason": "बारिश",
+        "token_no": 42,
+        "service_name": "Seed Drill",
+        "date": "24-12-2026",
+        "time": "8:00 AM",
+    },
+    "AREA_DISPUTE": {
+        "token_no": 42,
+        "claimed_acres": "3.00",
+        "measured_acres": "4.00",
+        "tolerance_pct": 10,
+    },
 }
 
 

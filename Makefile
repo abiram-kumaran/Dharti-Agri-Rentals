@@ -1,4 +1,4 @@
-.PHONY: setup db-up migrate seed run worker test race lint check reset api-types
+.PHONY: setup db-up migrate seed run worker test race smoke lint check reset api-types
 
 # Use backend/.venv automatically when it exists, else fall back to PATH.
 VENV_PY := $(wildcard backend/.venv/bin/python)
@@ -24,6 +24,8 @@ test:
 	$(PY) -m pytest -q
 race:
 	$(PY) backend/scripts/race_test.py
+smoke:
+	$(PY) backend/scripts/smoke.py
 lint:
 	@$(RUFF) check backend && $(RUFF) format --check backend
 	@if [ -d frontend ]; then cd frontend && npm run lint && npm run typecheck; else echo "frontend/ not present yet — skipping JS lint"; fi

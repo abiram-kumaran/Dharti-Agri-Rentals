@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     "apps.billing",
     "apps.notifications",
     "apps.reporting",
+    "apps.planning",
 ]
 
 MIDDLEWARE = [
@@ -191,3 +192,10 @@ LOGGING = {
 
 DEMO_MODE = env_bool("DEMO_MODE", default=False)
 SMS_SENDER = os.getenv("SMS_SENDER", "console")
+
+# PE differentiator feature flags (all default OFF until verified).
+FEATURE_CAPACITY_PLANNER = env_bool("FEATURE_CAPACITY_PLANNER", default=False)
+FEATURE_FAIRNESS_LEDGER = env_bool("FEATURE_FAIRNESS_LEDGER", default=False)
+FEATURE_REPLAN = env_bool("FEATURE_REPLAN", default=False)
+FEATURE_AREA_LEDGER = env_bool("FEATURE_AREA_LEDGER", default=False)
+FEATURE_ODOO_EXPORT = env_bool("FEATURE_ODOO_EXPORT", default=False)

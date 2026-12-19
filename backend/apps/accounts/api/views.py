@@ -133,3 +133,16 @@ class AuditLogView(APIView):
         paginator = DefaultPagination()
         page = paginator.paginate_queryset(qs, request)
         return paginator.get_paginated_response(AuditLogSerializer(page, many=True).data)
+
+
+class FeatureFlagsView(APIView):
+    """Read-only feature flag probe (no PII). All PE flags default OFF."""
+
+    permission_classes = [AllowAny]
+    authentication_classes: list = []
+
+    @extend_schema(responses={200: dict})
+    def get(self, request):
+        from apps.accounts.features import get_feature_flags
+
+        return Response(get_feature_flags())

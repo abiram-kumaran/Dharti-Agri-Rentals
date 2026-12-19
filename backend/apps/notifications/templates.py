@@ -63,6 +63,19 @@ TEMPLATES: dict[str, str] = {
         "लंबित है (देय तिथि {due_date})। कृपया तुरंत भुगतान करें, अन्यथा आगे की बुकिंग "
         "रोकी जा सकती है।"
     ),
+    # PE differentiator draft templates (wording pending owner review — see docs/12).
+    "QUEUE_POSITION": (
+        "नमस्ते {farmer_name}, {service_name} के लिए कतार में आपका नंबर #{position} है "
+        "(टोकन #{token_no}, गाँव: {village})। अनुमानित तारीख: {eta_date}।"
+    ),
+    "REPLAN_APPLIED": (
+        "नमस्ते {farmer_name}, {reason} के कारण आपकी बुकिंग #{token_no} ({service_name}) "
+        "का नया समय तय हुआ है। नई तारीख: {date}, समय: {time}। कतार में आपकी जगह वही रहेगी।"
+    ),
+    "AREA_DISPUTE": (
+        "बुकिंग #{token_no}: दावा क्षेत्र {claimed_acres} एकड़ और मापा क्षेत्र {measured_acres} एकड़ "
+        "में ±{tolerance_pct}% से अधिक अंतर है। बिल समीक्षा तक ड्राफ्ट में है।"
+    ),
 }
 
 
@@ -126,6 +139,20 @@ TEMPLATES_EN: dict[str, str] = {
         "Hello {farmer_name}, Rs. {balance_due} on bill {invoice_no} has been pending for "
         "several days (due {due_date}). Please pay immediately, otherwise further bookings "
         "may be held."
+    ),
+    # PE differentiator draft templates (wording pending owner review — see docs/12).
+    "QUEUE_POSITION": (
+        "Hello {farmer_name}, you are #{position} in the queue for {service_name} "
+        "(token #{token_no}, village: {village}). Estimated date: {eta_date}."
+    ),
+    "REPLAN_APPLIED": (
+        "Hello {farmer_name}, because of {reason}, your booking #{token_no} ({service_name}) "
+        "has been rescheduled to {date} at {time}. Your queue place is unchanged."
+    ),
+    "AREA_DISPUTE": (
+        "Booking #{token_no}: claimed area {claimed_acres} ac and measured area "
+        "{measured_acres} ac differ by more than +/-{tolerance_pct}%. "
+        "Bill held in draft for review."
     ),
 }
 
