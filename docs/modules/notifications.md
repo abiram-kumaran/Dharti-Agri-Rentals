@@ -1,0 +1,11 @@
+# notifications (owner: C)
+
+**Purpose**: self-contained Hindi text messages (no links) captured in an outbox row in the same transaction as the business change; a pluggable sender delivers them (default ConsoleSender + UI phone mock with `wa.me` button).
+**Tables**: `notifications_outbox` (`message_id` PK, farmer?, phone regex, template_code, payload JSONB, rendered_text, channel WHATSAPP/SMS default WHATSAPP, status PENDING/SENT/FAILED/DEAD, attempts, next_attempt_at, `dedupe_key` unique nullable, created_at, sent_at?).
+**Key functions (P0: schema only — PC implements)**: `notifications/templates.py` Hindi templates with English fallbacks (BOOKING_CONFIRMED, BOOKING_WAITLISTED, RAIN_RESCHEDULED, BREAKDOWN_DELAY, JOB_OTP, BILL, REMINDER_1/2/3, STUBBLE_ADVICE, TOOL_OVERDUE, MECHANIC_ALERT) + placeholder validation tests; `queue_message(...)` insert-only inside the caller's transaction; sender abstraction with ConsoleSender; worker `manage.py run_worker` claims due PENDING rows with `SELECT … FOR UPDATE SKIP LOCKED`, retries with backoff, marks DEAD after 5 attempts, writes heartbeat via `record_worker_heartbeat()`.
+**Locking/constraints**: partial index `outbox_pending_idx (next_attempt_at) WHERE status = 'PENDING'` supports the worker claim; `dedupe_key` UNIQUE guarantees at-most-one reminder `reminder:{invoice}:{level}` or `TOOL_OVERDUE:{checkout}:{date}`; CHECK phone format; rollback of the business transaction leaves no outbox row (same tx).
+**How to test**: `pytest apps/notifications/tests/test_outbox_db.py` (defaults, phone check, dedupe uniqueness, partial index predicate); T13 worker retry/SKIP LOCKED/templates land with PC.
+**Judge Q&A**
+- *Why not send WhatsApp/SMS directly?* Runtime external calls are forbidden/local-first; storing rendered Hindi text first makes delivery retry-safe and auditable ("what did we promise the farmer?"), and staff can tap `wa.me` to send from their own phone.
+- *How does the worker avoid double-sending with two processes?* It claims rows with `SELECT … FOR UPDATE SKIP LOCKED` on the partial PENDING index, so each row is claimed by exactly one worker; failures retry with backoff up to 5 attempts → DEAD.
+- *How do you stop duplicate reminders?* `dedupe_key` is UNIQUE (e.g. `reminder:{invoice}:{level}`), so re-running the daily scan cannot create a second message.

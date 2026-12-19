@@ -1,0 +1,11 @@
+# operations (owner: B)
+
+**Purpose**: field proof for the operator PWA — job start/finish, meter & area, photos, idle, fuel, farmer confirmation/dispute.
+**Tables**: `operations_job` (assignment 1-1, `client_uuid` unique, status STARTED/AWAITING_CONFIRMATION/CONFIRMED/DISPUTED/BILLED/CANCELLED, started/ended, start/end hour meter, claimed/recorded/final area, area_method, lat/lng, start_meter_photo, finish_photo, confirm_method ON_SCREEN/OTP/STAFF_OVERRIDE, otp_hash/expires, discrepancy_flag, meter_gap_flag, dispute/resolution fields), `operations_idleevent` (job, `client_uuid` unique, minutes>0, reason, billable?, decided_by?, note), `operations_fuellog` (machine, job?, `client_uuid` unique nullable, litres>0, cost≥0, meter at fill, filled_by, filled_at).
+**Key functions (P0: schema only — PB implements)**: `start_job` (idempotent on whole `client_uuid`), `record_idle`, `record_fuel`, `finish_job` (photo verify, discrepancy >15%), `confirm_job` (atomic: machine hours, operator time entry, price_job, invoice+lines, DUES ledger, outbox BILL, reaper suggestion), `dispute_job`, `resolve_job` (OWNER/MANAGER, reason ≥10, audit).
+**Locking/constraints**: CHECK `end_hour_meter >= start_hour_meter`, `ended_at >= started_at`, recorded/final area >0; unique `client_uuid` on Job/IdleEvent and nullable unique on FuelLog gives DB-level idempotency; confirm locks the job (PB: `SELECT … FOR UPDATE` on job/invoice in one transaction).
+**How to test**: schema checks via `pytest apps/billing/tests/test_billing_db.py` (uses Job fixture) and future `apps/operations/tests/`; T9 job flow lands with PB.
+**Judge Q&A**
+- *How is offline sync idempotent?* Every operator write carries a client-generated UUID; `Job.client_uuid` and `IdleEvent.client_uuid` are UNIQUE (FuelLog unique-when-not-null), so replaying an action returns the existing row instead of duplicating it.
+- *What is flagged as a discrepancy?* `finish_job` compares `recorded_area_acres` to the saved field snapshot `claimed_area_acres`; > `DISCREPANCY_PCT` (15%) sets `discrepancy_flag` and a manager resolves it with a reason before billing.
+- *Does billing trust the field size?* No — the saved field area is a reference; the confirmed/resolved recorded area is billed, with claimed and recorded shown side by side.
