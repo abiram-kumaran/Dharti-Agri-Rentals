@@ -1,6 +1,6 @@
 # PROGRESS (agents update after every task)
 
-Last updated: 2026-12-19 (PA: farmers/catalog/scheduling core)
+Last updated: 2026-12-19 (PB: operations done; tools/maintenance next)
 
 ## Module owners
 - **A (lead)**: `common`, `accounts`, `farmers`, `catalog`, `scheduling` (allocator, race test, group/weather/priority) · `reporting`
@@ -27,9 +27,15 @@ Last updated: 2026-12-19 (PA: farmers/catalog/scheduling core)
 - **Performance**: allocator snapshots AppSetting once (`load_schedule_settings`); rain-week test dropped from ~62s to ~2s.
 - **Docs/ops**: OpenAPI schema regenerates with 0 errors (`make api-types`), `docs/explain/{availability,queue}.{sql,txt}` captured, module docs for scheduling/farmers/catalog refreshed, migration `scheduling/0002_booking_estimated_start.py` applied.
 
+## Done (PB: operations job state machine, branch `feat/operations-jobs`)
+- **operations**: `start_job` / `record_idle` / `record_fuel` / `finish_job` / `request_otp` / `confirm_job` / `dispute_job` / `resolve_job`; all operator POSTs replay-safe (`client_uuid` for start/idle/fuel, natural idempotency for finish/confirm/resolve); photo validation (Pillow JPEG/PNG ≤5 MB, random filename); `meter_gap_flag` vs `METER_GAP_HOURS`; `discrepancy_flag` strictly > `DISCREPANCY_PCT`; OTP HMAC hash + TTL + Hindi `JOB_OTP`; one-transaction confirm (machine hours, `OperatorTimeEntry` 0.25 h rounding, `price_job`, invoice+lines, DUES ledger, `BILL` outbox, service-due snapshot, combine stubble follow-up, assignment DONE/booking COMPLETED/job BILLED); `STAFF_OVERRIDE` guard + reason; dispute/resolve with before/after audit; idle staff override audited.
+- **APIs**: `/operators/me/assignments`, `/jobs` (+detail), `/jobs/start`, `/jobs/{id}/{idle,fuel,finish,request-otp,confirm,dispute,resolve}`, `/fuel-logs`; `/bookings/{id}/decline`; role/ownership checks (operator sees only own).
+- **Dependencies**: `billing/services.py` (C contract stub: pricing, job/checkout invoices, deposit ledger, operator time, balances) + `notifications.enqueue`; PB templates `JOB_OTP`, `BILL`, `STUBBLE_ADVICE`, `BREAKDOWN_DELAY`, `MECHANIC_ALERT`, `TOOL_OVERDUE`; `scheduling.decline_booking`, `create_stubble_followup`, `requeue_machine_assignments`; `maintenance.selectors.due_status_for_machine`.
+- **Tests**: `apps/operations/tests/test_t9_jobs.py` (17 tests: T9 state machine, boundary 15%, photos, OTP, override guard, dispute→resolve reprice + audit, combine stubble + decline, API flow/permissions). Full `make check` green (196 tests).
+
 ## In progress / Next
 - **A (PA)**: finish PA slice commits/push on `feat/scheduling-core`; then reporting module wiring with C.
-- **B (PB)**: `operations` job state machine (start/idle/fuel/finish/confirm/dispute/resolve) with `client_uuid` idempotency, `tools` checkout/return settlement, `maintenance` due/breakdown/parts.
+- **B (PB)**: `tools` checkout/return settlement + T6 tests, `maintenance` due/breakdown/parts + T7 tests (operations job state machine done on `feat/operations-jobs`).
 - **C (PC)**: `billing` pricing/invoice/payment/ledger services, `notifications` templates + outbox + `run_worker`, reporting views real SQL + dashboard/CSV, seed farmers/history/scenarios.
 - **D (PD)**: frontend scaffold (Vite+React+TS+Tailwind+shadcn), login, layout, api client from `make api-types`, operator PWA + Dexie offline queue.
 - **Everyone**: create `feat/<module>-<what>` branch off `main`, PR with review, ≥10 commits each.

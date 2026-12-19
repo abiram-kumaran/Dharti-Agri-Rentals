@@ -184,6 +184,18 @@ class BookingCancelView(APIView):
         return Response(booking_summary(selectors.get_booking(booking.pk)))
 
 
+class BookingDeclineView(APIView):
+    permission_classes = Staff
+
+    @extend_schema(request=BookingCancelSerializer, responses={200: OpenApiTypes.OBJECT})
+    def post(self, request, pk):
+        serializer = BookingCancelSerializer(data=request.data or {})
+        serializer.is_valid(raise_exception=True)
+        reason = serializer.validated_data.get("reason") or "DECLINED"
+        booking = services.decline_booking(pk, reason=reason, actor=request.user)
+        return Response(booking_summary(selectors.get_booking(booking.pk)))
+
+
 class BookingPriorityView(APIView):
     permission_classes = Staff
 

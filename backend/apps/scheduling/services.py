@@ -49,7 +49,7 @@ from apps.scheduling.allocator import (
 )
 from apps.scheduling.models import Assignment, Booking, IntakeRequest, PriorityOverride
 from django.db import IntegrityError, transaction
-from django.db.models import Count, F
+from django.db.models import Count, F, Q
 from django.utils import timezone
 from psycopg.types.range import Range
 
@@ -65,8 +65,11 @@ __all__ = [
     "create_booking",
     "create_group_booking",
     "create_intake",
+    "create_stubble_followup",
+    "decline_booking",
     "list_availability",
     "replan_for_operator_leave",
+    "requeue_machine_assignments",
     "run_allocator",
     "set_priority",
     "update_booking",
@@ -1445,5 +1448,130 @@ def apply_weather_hold(
     return {
         "cancelled_assignments": len(booking_ids),
         "booking_ids": sorted(booking_ids),
+        "replan": replan,
+    }
+
+
+@transaction.atomic
+def decline_booking(booking, *, reason: str = "DECLINED", actor=None) -> Booking:
+    """Record farmer/staff decline (e.g. suggested stubble follow-up) as CANCELLED."""
+    return cancel_booking(booking, reason=(reason or "DECLINED")[:64], actor=actor)
+
+
+@transaction.atomic
+def create_stubble_followup(
+    *,
+    farmer,
+    field,
+    window_start: datetime,
+    window_end: datetime,
+    source: str = Booking.Source.APP,
+    notes: str = "",
+    actor=None,
+) -> Booking | None:
+    """Suggest a STRAW_REAPER booking after a combine job (docs/04 §4.9, F18).
+
+    Creates a REQUESTED (not auto-allocated) booking on the same field and queues the Hindi
+    STUBBLE_ADVICE message. Returns ``None`` when no active STRAW_REAPER service exists.
+    """
+    service = ServiceType.objects.filter(code=ServiceType.Code.STRAW_REAPER, active=True).first()
+    if service is None or not service_requirements(service)["schedulable"]:
+        return None
+    start = _as_datetime(window_start, "window_start")
+    end = _as_datetime(window_end, "window_end")
+    if end <= start:
+        raise ValidationFailed(fields={"window_end": ["Window end must be after start."]})
+    hours = _compute_est_hours(service, field.area_acres, None)
+    booking = Booking.objects.create(
+        farmer=farmer,
+        field=field,
+        service_type=service,
+        crop=None,
+        window_start=start,
+        window_end=end,
+        est_acres=field.area_acres,
+        est_hours=hours,
+        source=source,
+        priority_tier=2,
+        status=Booking.Status.REQUESTED,
+        queue_ts=timezone.now(),
+        notes=notes or "Stubble reaping follow-up suggestion",
+        created_by=actor if getattr(actor, "pk", None) else None,
+    )
+    queue_message(
+        farmer=farmer,
+        phone=farmer.phone,
+        template_code="STUBBLE_ADVICE",
+        context={"date": _format_date(start)},
+        dedupe_key=f"stubble:{booking.token_no}",
+    )
+    audit(
+        actor,
+        "booking",
+        booking.pk,
+        "STUBBLE_FOLLOWUP",
+        after={
+            "farmer": farmer.pk,
+            "field": field.pk,
+            "service": service.code,
+            "window_start": start.isoformat(),
+            "window_end": end.isoformat(),
+        },
+    )
+    return booking
+
+
+@transaction.atomic
+def requeue_machine_assignments(
+    machine,
+    *,
+    actor=None,
+    reason: str = "MACHINE_BREAKDOWN",
+    rerun: bool = True,
+) -> dict:
+    """Breakdown hook (docs/04 §4.9): cancel active assignments touching ``machine``,
+    return their bookings to WAITLISTED keeping original ``queue_ts`` and replan.
+
+    Operations cancels any in-progress Job first (same outer transaction); this service
+    owns Assignment/Booking transitions so maintenance never writes scheduling tables.
+    """
+    machine_obj = (
+        machine if isinstance(machine, Machine) else Machine.objects.filter(pk=machine).first()
+    )
+    if machine_obj is None:
+        raise NotFound("Machine not found.")
+    qs = (
+        Assignment.objects.select_for_update()
+        .filter(status__in=ACTIVE_STATUSES)
+        .filter(Q(machine=machine_obj) | Q(implement=machine_obj))
+        .select_related("booking")
+        .order_by("id")
+    )
+    affected = list(qs)
+    booking_ids: list[int] = []
+    for assignment in affected:
+        previous = assignment.status
+        assignment.status = Assignment.Status.CANCELLED
+        assignment.cancel_reason = (reason or "MACHINE_BREAKDOWN")[:64]
+        assignment.save(update_fields=["status", "cancel_reason"])
+        Booking.objects.filter(pk=assignment.booking_id).update(
+            status=Booking.Status.WAITLISTED,
+            estimated_start=None,
+            version=F("version") + 1,
+        )
+        audit(
+            actor,
+            "assignment",
+            assignment.pk,
+            "CANCEL",
+            before={"status": previous},
+            after={"status": "CANCELLED", "cancel_reason": assignment.cancel_reason},
+            reason=assignment.cancel_reason,
+        )
+        booking_ids.append(assignment.booking_id)
+    replan = run_allocator(actor=actor) if rerun and booking_ids else None
+    return {
+        "cancelled_assignments": len(booking_ids),
+        "booking_ids": sorted(set(booking_ids)),
         "replan": replan,
     }
