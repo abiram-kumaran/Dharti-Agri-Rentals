@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import random
 import uuid
 from datetime import datetime, time, timedelta
@@ -28,8 +29,10 @@ from apps.scheduling.allocator import ZONE
 from apps.scheduling.models import Assignment, Booking, IntakeRequest
 from apps.scheduling.services import run_allocator
 from apps.tools.models import Condition, ToolCheckout, ToolItem
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import transaction
 from django.utils import timezone
+from PIL import Image, ImageDraw, ImageFont
 from psycopg.types.range import Range
 
 SEED = 2612
@@ -130,6 +133,29 @@ def _rng(start: datetime, end: datetime) -> Range:
 
 def _make_phone(idx: int) -> str:
     return f"91{idx:08d}"
+
+
+def _gen_sample_photo(label: str, seed_val: int) -> SimpleUploadedFile:
+    """Generate a minimal 320x240 JPEG with label text for demo/testing."""
+    img = Image.new("RGB", (320, 240), color=(240, 240, 245))
+    draw = ImageDraw.Draw(img)
+    # Use default font; production can use custom font if needed
+    try:
+        # Try system font
+        font = ImageFont.truetype("/System/Library/Fonts/Supplemental/Arial.ttf", 20)
+    except OSError:
+        # Fallback to PIL default
+        font = ImageFont.load_default()
+    draw.text((20, 100), label, fill=(60, 60, 80), font=font)
+    # Add a unique colored rectangle based on seed for variety
+    color = ((seed_val * 73) % 256, (seed_val * 137) % 256, (seed_val * 211) % 256)
+    draw.rectangle([10, 10, 60, 60], fill=color)
+    buf = io.BytesIO()
+    img.save(buf, format="JPEG", quality=85)
+    buf.seek(0)
+    return SimpleUploadedFile(
+        f"{label.replace(' ', '_')}.jpg", buf.read(), content_type="image/jpeg"
+    )
 
 
 @transaction.atomic
@@ -363,6 +389,12 @@ def seed_history(
             area_method=Job.AreaMethod.OPERATOR_ESTIMATE,
             confirmed_by_farmer_at=end_dt,
             confirm_method=Job.ConfirmMethod.ON_SCREEN,
+            start_meter_photo=_gen_sample_photo(f"Start_{machine.asset_code}", idx * 2)
+            if idx % 3 == 0
+            else None,
+            finish_photo=_gen_sample_photo(f"Finish_{machine.asset_code}", idx * 2 + 1)
+            if idx % 3 == 0
+            else None,
         )
         OperatorTimeEntry.objects.create(
             operator=op,
@@ -794,4 +826,6 @@ def seed_scenarios(
                 area_method=Job.AreaMethod.OPERATOR_ESTIMATE,
                 discrepancy_flag=True,
                 dispute_note="Farmer says field is 12 bigha (3.0 ac); stuck in black soil",
+                start_meter_photo=_gen_sample_photo("Disputed_Start_TRC05", 9001),
+                finish_photo=_gen_sample_photo("Disputed_Finish_TRC05", 9002),
             )

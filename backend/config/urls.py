@@ -1,5 +1,6 @@
 """Root URL configuration. All API routes live under /api/v1/."""
 
+from apps.common.views import HealthCheckView
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
@@ -7,6 +8,7 @@ from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 urlpatterns = [
+    path("health", HealthCheckView.as_view(), name="health-check"),
     path("admin/", admin.site.urls),
     path("api/v1/", include("apps.accounts.api.urls")),
     path("api/v1/", include("apps.farmers.api.urls")),

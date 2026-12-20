@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
+
 from apps.common.errors import NotFound, ValidationFailed
 from apps.common.pagination import DefaultPagination
 from apps.common.permissions import HasRole
@@ -23,6 +25,7 @@ from apps.scheduling.api.serializers import (
     booking_summary,
     priority_override_payload,
 )
+from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
@@ -299,10 +302,16 @@ class ScheduleView(APIView):
     @extend_schema(responses={200: OpenApiTypes.OBJECT})
     def get(self, request):
         params = request.query_params
+        # Default to current week if no dates provided
         if not params.get("from") or not params.get("to"):
-            raise ValidationFailed(fields={"from": ["from and to are required."]})
-        from_dt = _dt(params.get("from"), "from")
-        to_dt = _dt(params.get("to"), "to")
+            now = timezone.now()
+            # Start of current week (Monday)
+            start_of_week = now - timedelta(days=now.weekday())
+            from_dt = start_of_week.replace(hour=0, minute=0, second=0, microsecond=0)
+            to_dt = from_dt + timedelta(days=7)
+        else:
+            from_dt = _dt(params.get("from"), "from")
+            to_dt = _dt(params.get("to"), "to")
         if to_dt <= from_dt:
             raise ValidationFailed(fields={"to": ["Range end must be after start."]})
         machine_id = None
@@ -341,7 +350,8 @@ class AvailabilityView(APIView):
                 duration = float(params["duration"])
             except ValueError:
                 raise ValidationFailed(fields={"duration": ["Enter hours, e.g. 2.5."]}) from None
-        village = params.get("village")
+        # Support both ?village=N and ?village_id=N
+        village = params.get("village") or params.get("village_id")
         if village and not str(village).isdigit():
             from apps.farmers.models import Village
 
