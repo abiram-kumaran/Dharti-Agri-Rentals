@@ -38,7 +38,19 @@ class HasRole(BasePermission):
 
     def has_permission(self, request: Request, view: object) -> bool:
         user = request.user
-        return bool(user and user.is_authenticated and user_role(user) in self.roles)
+        if not (user and user.is_authenticated and user_role(user) in self.roles):
+            return False
+        if getattr(user, "employment_status", "ACTIVE") in {"SUSPENDED", "TERMINATED"}:
+            if not getattr(view, "allow_restricted_user", False):
+                from apps.common.errors import Forbidden
+
+                status_label = getattr(user, "employment_status", "RESTRICTED").lower()
+                raise Forbidden(
+                    f"Your account is {status_label}. Only the Notifications tab is accessible "
+                    "until you are reinstated.",
+                    code="ACCOUNT_RESTRICTED",
+                )
+        return True
 
 
 class ReadOnly(BasePermission):

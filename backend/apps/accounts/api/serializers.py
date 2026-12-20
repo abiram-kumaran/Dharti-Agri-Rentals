@@ -9,7 +9,17 @@ class UserSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ["id", "phone", "name", "role", "is_active", "operator_id", "created_at"]
+        fields = [
+            "id",
+            "phone",
+            "name",
+            "role",
+            "is_active",
+            "employment_status",
+            "status_reason",
+            "operator_id",
+            "created_at",
+        ]
         read_only_fields = fields
 
     def get_operator_id(self, obj) -> int | None:

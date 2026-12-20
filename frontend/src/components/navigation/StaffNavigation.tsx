@@ -1,10 +1,12 @@
 import { Link, useLocation } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import {
   LayoutDashboard,
   Inbox,
   BookOpen,
   Calendar,
   Users,
+  UserCog,
   Truck,
   Fuel,
   Zap,
@@ -12,6 +14,7 @@ import {
   Wrench,
   DollarSign,
   MessageSquare,
+  Bell,
   Settings,
   LogOut,
   CalendarRange,
@@ -20,6 +23,7 @@ import {
   Ruler,
   Download,
 } from 'lucide-react'
+import { apiJson } from '@/lib/api-client'
 import { useAuth } from '@/lib/auth-context'
 import { useFeatureFlags, type FeatureFlagName } from '@/lib/flags'
 import type { UserRole } from '@/lib/api-types'
@@ -39,11 +43,13 @@ const navItems: NavItem[] = [
   { path: '/app/bookings', icon: BookOpen, label: 'Bookings', roles: ['OWNER', 'MANAGER'] },
   { path: '/app/schedule', icon: Calendar, label: 'Schedule', roles: ['OWNER', 'MANAGER'] },
   { path: '/app/farmers', icon: Users, label: 'Farmers', roles: ['OWNER', 'MANAGER'] },
+  { path: '/app/employees', icon: UserCog, label: 'Employee', roles: ['OWNER', 'MANAGER'] },
   { path: '/app/fleet', icon: Truck, label: 'Fleet', roles: ['OWNER', 'MANAGER', 'MECHANIC'] },
   { path: '/app/fuel', icon: Fuel, label: 'Fuel', roles: ['OWNER', 'MANAGER', 'MECHANIC'] },
   { path: '/app/jobs', icon: Zap, label: 'Jobs', roles: ['OWNER', 'MANAGER'] },
   { path: '/app/tools', icon: SprayCan, label: 'Tools', roles: ['OWNER', 'MANAGER', 'MECHANIC'] },
   { path: '/app/maintenance', icon: Wrench, label: 'Maintenance', roles: ['OWNER', 'MANAGER', 'MECHANIC'] },
+  { path: '/app/notifications', icon: Bell, label: 'Notifications', roles: ['OWNER', 'MANAGER', 'MECHANIC'] },
   { path: '/app/billing', icon: DollarSign, label: 'Billing', roles: ['OWNER', 'MANAGER'] },
   { path: '/app/messages', icon: MessageSquare, label: 'Messages', roles: ['OWNER', 'MANAGER'] },
   { path: '/app/planner', icon: CalendarRange, label: 'Planner', roles: ['OWNER', 'MANAGER'], flag: 'FEATURE_CAPACITY_PLANNER' },
@@ -58,10 +64,24 @@ export default function StaffNavigation({ mobile = false }: { mobile?: boolean }
   const location = useLocation()
   const { logout, user } = useAuth()
   const { flags } = useFeatureFlags()
+  const hasInbox =
+    user?.role === 'OWNER' || user?.role === 'MANAGER' || user?.role === 'MECHANIC'
+  const { data: notifBadge } = useQuery({
+    queryKey: ['notifications-badge', user?.id],
+    queryFn: () => apiJson<{ unread_count: number }>('/api/v1/notifications/me?status=PENDING'),
+    enabled: hasInbox,
+    refetchInterval: 15_000,
+  })
+  const unreadAlerts = hasInbox ? (notifBadge?.unread_count ?? 0) : 0
 
-  const visibleItems = navItems.filter(
-    (item) => user && item.roles.includes(user.role) && (!item.flag || flags[item.flag]),
-  )
+  const isRestricted =
+    user?.employment_status === 'SUSPENDED' || user?.employment_status === 'TERMINATED'
+
+  const visibleItems = navItems.filter((item) => {
+    if (!user || !item.roles.includes(user.role)) return false
+    if (isRestricted) return item.path === '/app/notifications'
+    return !item.flag || flags[item.flag]
+  })
 
   const isItemActive = (path: string, exact?: boolean) =>
     exact ? location.pathname === path : location.pathname.startsWith(path)
@@ -110,7 +130,7 @@ export default function StaffNavigation({ mobile = false }: { mobile?: boolean }
           <Link
             key={item.path}
             to={item.path}
-            className={`w-12 h-10 rounded-xl flex items-center justify-center transition-colors flex-shrink-0 ${
+            className={`relative w-12 h-10 rounded-xl flex items-center justify-center transition-colors flex-shrink-0 ${
               isActive
                 ? 'bg-primary-foreground text-primary shadow-sm'
                 : 'text-primary-foreground/85 hover:bg-white/10'
@@ -119,6 +139,11 @@ export default function StaffNavigation({ mobile = false }: { mobile?: boolean }
             aria-label={item.label}
           >
             <Icon size={19} />
+            {item.path === '/app/notifications' && unreadAlerts > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-[10px] font-bold text-white flex items-center justify-center">
+                {unreadAlerts > 9 ? '9+' : unreadAlerts}
+              </span>
+            )}
           </Link>
         )
       })}

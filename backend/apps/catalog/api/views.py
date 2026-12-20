@@ -16,7 +16,7 @@ from apps.catalog.api.serializers import (
     UnavailabilitySerializer,
 )
 from apps.common.errors import NotFound, ValidationFailed
-from apps.common.permissions import HasRole
+from apps.common.permissions import HasRole, require_role
 from drf_spectacular.utils import extend_schema
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -50,6 +50,7 @@ class MachineListCreateView(APIView):
 
     @extend_schema(request=MachineCreateSerializer, responses={201: MachineSerializer})
     def post(self, request):
+        require_role(request.user, "OWNER", "MANAGER")
         serializer = MachineCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = dict(serializer.validated_data)

@@ -313,3 +313,117 @@ class AreaDisputesListView(APIView):
         paginator = DefaultPagination()
         page = paginator.paginate_queryset(qs, request)
         return paginator.get_paginated_response([job_payload(j) for j in page])
+
+
+class AreaLedgerOverviewView(APIView):
+    """F1 Area Ledger summary + tracked jobs (gated by FEATURE_AREA_LEDGER)."""
+
+    permission_classes = Staff
+
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
+    def get(self, request):
+        from decimal import ROUND_HALF_UP, Decimal
+
+        from apps.accounts.features import is_feature_enabled
+        from apps.accounts.selectors import get_setting
+        from apps.common.errors import Forbidden
+        from apps.operations.models import Job
+        from django.db.models import Q
+
+        if not is_feature_enabled("FEATURE_AREA_LEDGER"):
+            raise Forbidden("Area ledger is disabled (FEATURE_AREA_LEDGER=0).")
+
+        tol_pct = Decimal(str(get_setting("GPS_TOLERANCE_PCT"))).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP
+        )
+        base_qs = (
+            Job.objects.filter(
+                Q(area_dispute=True)
+                | Q(discrepancy_flag=True)
+                | Q(measured_area_acres__isnull=False)
+                | Q(recorded_area_acres__isnull=False)
+            )
+            .exclude(status=Job.Status.CANCELLED)
+            .select_related(
+                "assignment__booking__farmer",
+                "assignment__booking__field__village",
+                "assignment__booking__service_type",
+                "assignment__machine",
+                "assignment__implement",
+                "assignment__operator",
+            )
+            .order_by("-area_dispute", "-created_at")
+        )
+        rows = list(base_qs[:40])
+
+        pending_disputes = Job.objects.filter(status=Job.Status.DISPUTED, area_dispute=True).count()
+        total_tracked = base_qs.count()
+        flagged_total = base_qs.filter(Q(area_dispute=True) | Q(discrepancy_flag=True)).count()
+        within_tolerance = max(total_tracked - flagged_total, 0)
+
+        items = []
+        total_variance_acres = Decimal("0.00")
+        for j in rows:
+            p = job_payload(j)
+            claimed = (
+                Decimal(str(j.claimed_area_acres)) if j.claimed_area_acres is not None else None
+            )
+            measured = (
+                Decimal(str(j.measured_area_acres))
+                if j.measured_area_acres is not None
+                else (
+                    Decimal(str(j.recorded_area_acres))
+                    if j.recorded_area_acres is not None
+                    else None
+                )
+            )
+            diff_acres = None
+            diff_pct = None
+            low_band = None
+            high_band = None
+            if measured is not None and measured > 0:
+                low_band = str(
+                    (measured * (Decimal("1") - tol_pct / Decimal("100"))).quantize(
+                        Decimal("0.01"), rounding=ROUND_HALF_UP
+                    )
+                )
+                high_band = str(
+                    (measured * (Decimal("1") + tol_pct / Decimal("100"))).quantize(
+                        Decimal("0.01"), rounding=ROUND_HALF_UP
+                    )
+                )
+            if claimed is not None and claimed > 0 and measured is not None:
+                diff = measured - claimed
+                diff_acres = str(diff.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+                diff_pct = str(
+                    (diff / claimed * Decimal("100")).quantize(
+                        Decimal("0.01"), rounding=ROUND_HALF_UP
+                    )
+                )
+                total_variance_acres += abs(diff)
+            p["measured_effective_acres"] = str(measured) if measured is not None else None
+            p["diff_acres"] = diff_acres
+            p["diff_pct"] = diff_pct
+            p["band_low_acres"] = low_band
+            p["band_high_acres"] = high_band
+            p["effective_source"] = j.area_source or (
+                "gps" if j.area_method == "GPS_WALK" else "manual"
+            )
+            p["effective_tolerance_pct"] = str(j.tolerance_pct or tol_pct)
+            items.append(p)
+
+        return Response(
+            {
+                "summary": {
+                    "tolerance_pct": str(tol_pct),
+                    "total_tracked": total_tracked,
+                    "pending_disputes": pending_disputes,
+                    "flagged_total": flagged_total,
+                    "within_tolerance": within_tolerance,
+                    "recent_variance_acres": str(
+                        total_variance_acres.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                    ),
+                },
+                "results": items,
+            }
+        )

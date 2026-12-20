@@ -58,3 +58,34 @@ class Outbox(models.Model):
 
     def __str__(self) -> str:
         return f"Outbox#{self.pk} {self.template_code} -> {self.status}"
+
+
+class NotificationReceipt(models.Model):
+    """Per-user acknowledgement state so reading/acking is independent across logins."""
+
+    user = models.ForeignKey(
+        "accounts.User",
+        on_delete=models.CASCADE,
+        related_name="notification_receipts",
+    )
+    outbox = models.ForeignKey(
+        Outbox,
+        on_delete=models.CASCADE,
+        related_name="receipts",
+    )
+    acknowledged_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "notifications_receipt"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "outbox"],
+                name="notif_receipt_user_outbox_unique",
+            )
+        ]
+        indexes = [
+            models.Index(fields=["user", "outbox"], name="notif_receipt_user_outbox_idx"),
+        ]
+
+    def __str__(self) -> str:
+        return f"Receipt(user={self.user_id}, outbox={self.outbox_id})"

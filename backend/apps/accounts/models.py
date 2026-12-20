@@ -17,6 +17,12 @@ class Role(models.TextChoices):
     FARMER = "FARMER", "Farmer"
 
 
+class EmploymentStatus(models.TextChoices):
+    ACTIVE = "ACTIVE", "Active"
+    SUSPENDED = "SUSPENDED", "Suspended"
+    TERMINATED = "TERMINATED", "Terminated"
+
+
 class UserManager(BaseUserManager):
     use_in_migrations = True
 
@@ -49,6 +55,12 @@ class User(AbstractBaseUser, PermissionsMixin):
     name = models.CharField(max_length=80)
     role = models.CharField(max_length=16, choices=Role.choices, default=Role.OPERATOR)
     is_active = models.BooleanField(default=True)
+    employment_status = models.CharField(
+        max_length=16,
+        choices=EmploymentStatus.choices,
+        default=EmploymentStatus.ACTIVE,
+    )
+    status_reason = models.TextField(blank=True, default="")
     is_staff = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 

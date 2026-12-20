@@ -5,6 +5,7 @@ export const REFRESH_TOKEN_KEY = 'dharti-refresh-token'
 export const USER_KEY = 'dharti-user'
 
 export const AUTH_EXPIRED_EVENT = 'dharti:auth-expired'
+export const ACCOUNT_RESTRICTED_EVENT = 'dharti:account-restricted'
 
 export function getAccessToken(): string | null {
   return localStorage.getItem(ACCESS_TOKEN_KEY)
@@ -100,6 +101,24 @@ export async function authenticatedFetch(
   }
 
   const response = await fetch(url, { ...options, headers })
+
+  if (response.status === 403) {
+    // Peek body without consuming caller's Response stream.
+    void response
+      .clone()
+      .json()
+      .then((b: unknown) => {
+        if (
+          b &&
+          typeof b === 'object' &&
+          'error' in b &&
+          (b as ApiError).error?.code === 'ACCOUNT_RESTRICTED'
+        ) {
+          window.dispatchEvent(new CustomEvent(ACCOUNT_RESTRICTED_EVENT))
+        }
+      })
+      .catch(() => {})
+  }
 
   if (response.status === 401 && retry && getRefreshToken()) {
     const newAccess = await refreshAccessToken()

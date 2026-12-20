@@ -127,3 +127,11 @@ def retry_outbox(message_id, *, actor=None):
             after={"status": row.status, "attempts": row.attempts},
         )
         return row
+
+
+def acknowledge_notification(*, user, outbox: Outbox) -> tuple[Outbox, object]:
+    """Record a per-user acknowledgement receipt without mutating shared Outbox.status."""
+    from apps.notifications.models import NotificationReceipt
+
+    receipt, _ = NotificationReceipt.objects.get_or_create(user=user, outbox=outbox)
+    return outbox, receipt

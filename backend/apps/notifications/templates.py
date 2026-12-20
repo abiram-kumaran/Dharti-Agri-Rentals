@@ -76,6 +76,13 @@ TEMPLATES: dict[str, str] = {
         "बुकिंग #{token_no}: दावा क्षेत्र {claimed_acres} एकड़ और मापा क्षेत्र {measured_acres} एकड़ "
         "में ±{tolerance_pct}% से अधिक अंतर है। बिल समीक्षा तक ड्राफ्ट में है।"
     ),
+    "EMPLOYEE_STATUS": (
+        "नमस्ते {employee_name}, आपका खाता स्थिति अपडेट: {status_label}। संदेश ({actor_name}): {message}"
+    ),
+    "EMPLOYEE_LEAVE": (
+        "नमस्ते {employee_name}, आपकी छुट्टी स्वीकृत/दर्ज की गई है: "
+        "{start_text} से {end_text} तक। कारण ({actor_name}): {reason}"
+    ),
 }
 
 
@@ -153,6 +160,14 @@ TEMPLATES_EN: dict[str, str] = {
         "Booking #{token_no}: claimed area {claimed_acres} ac and measured area "
         "{measured_acres} ac differ by more than +/-{tolerance_pct}%. "
         "Bill held in draft for review."
+    ),
+    "EMPLOYEE_STATUS": (
+        "Hello {employee_name}, account status update: {status_label}. "
+        "Message from {actor_name}: {message}"
+    ),
+    "EMPLOYEE_LEAVE": (
+        "Hello {employee_name}, your leave has been recorded from {start_text} to {end_text}. "
+        "Reason ({actor_name}): {reason}"
     ),
 }
 

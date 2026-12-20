@@ -117,6 +117,19 @@ CONTEXTS = {
         "measured_acres": "4.00",
         "tolerance_pct": 10,
     },
+    "EMPLOYEE_STATUS": {
+        "employee_name": "Ravi Verma",
+        "status_label": "SUSPENDED",
+        "actor_name": "Rajesh Patidar",
+        "message": "Please report to office before resuming shifts.",
+    },
+    "EMPLOYEE_LEAVE": {
+        "employee_name": "Ravi Verma",
+        "start_text": "21-12-2026 08:00 AM",
+        "end_text": "22-12-2026 06:00 PM",
+        "actor_name": "Rajesh Patidar",
+        "reason": "Family function",
+    },
 }
 
 

@@ -10,6 +10,8 @@ export interface User {
   phone: string
   name: string
   role: UserRole
+  employment_status?: 'ACTIVE' | 'SUSPENDED' | 'TERMINATED'
+  status_reason?: string
   operator_id?: number | null
   created_at: string
   updated_at: string
@@ -39,7 +41,15 @@ export interface HealthResponse {
 // Error format (all endpoints)
 export interface ApiError {
   error: {
-    code: 'VALIDATION_ERROR' | 'UNAUTHENTICATED' | 'FORBIDDEN' | 'NOT_FOUND' | 'SLOT_TAKEN' | 'VERSION_CONFLICT' | 'BUSINESS_RULE'
+    code:
+      | 'VALIDATION_ERROR'
+      | 'UNAUTHENTICATED'
+      | 'FORBIDDEN'
+      | 'ACCOUNT_RESTRICTED'
+      | 'NOT_FOUND'
+      | 'SLOT_TAKEN'
+      | 'VERSION_CONFLICT'
+      | 'BUSINESS_RULE'
     message: string
     fields?: Record<string, string[]>
     alternatives?: Array<{

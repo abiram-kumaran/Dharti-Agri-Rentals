@@ -45,7 +45,7 @@ export default function ReplanPage() {
 
   const villages = useQuery({
     queryKey: ['villages-replan'],
-    queryFn: () => apiJson<{ results: Village[] }>('/api/v1/villages'),
+    queryFn: () => apiJson<Village[]>('/api/v1/villages'),
   })
   const proposals = useQuery({
     queryKey: ['replan-proposals'],
@@ -103,7 +103,7 @@ export default function ReplanPage() {
             className="w-full rounded-lg border px-3 py-2 text-sm bg-white"
           >
             <option value="">Choose village</option>
-            {villages.data?.results.map((v) => (
+            {villages.data?.map((v) => (
               <option key={v.id} value={v.id}>{v.name}</option>
             ))}
           </select>

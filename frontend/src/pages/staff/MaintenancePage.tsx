@@ -66,14 +66,29 @@ interface LoanRow {
   remaining_emis: number
 }
 
+interface VillageOption {
+  id: number
+  name: string
+}
+
 export default function MaintenancePage() {
   const { user } = useAuth()
   const qc = useQueryClient()
   const isOwner = user?.role === 'OWNER'
   const canSeeFinance = user?.role === 'OWNER' || user?.role === 'MANAGER'
+  const canAddAssets = user?.role === 'OWNER' || user?.role === 'MANAGER'
 
   const [tab, setTab] = useState<'due' | 'breakdowns' | 'parts' | 'finance'>('due')
   const [lowStockOnly, setLowStockOnly] = useState(false)
+
+  // Add Machine CTA form (OWNER / MANAGER only)
+  const [showAddMachine, setShowAddMachine] = useState(false)
+  const [mAssetCode, setMAssetCode] = useState('')
+  const [mKind, setMKind] = useState<'POWER_UNIT' | 'IMPLEMENT' | 'SELF_PROPELLED'>('POWER_UNIT')
+  const [mType, setMType] = useState<'TRACTOR' | 'ROTAVATOR' | 'SEED_DRILL' | 'COMBINE' | 'STRAW_REAPER'>('TRACTOR')
+  const [mEngineHours, setMEngineHours] = useState('0')
+  const [mIntervalHours, setMIntervalHours] = useState('250')
+  const [mVillageId, setMVillageId] = useState('')
 
   // Service record form
   const [serviceTarget, setServiceTarget] = useState<DueRow | null>(null)
@@ -132,6 +147,41 @@ export default function MaintenancePage() {
     queryKey: ['loans'],
     queryFn: () => apiJson<{ results: LoanRow[] }>('/api/v1/loans'),
     enabled: canSeeFinance && tab === 'finance',
+  })
+
+  const { data: villages = [] } = useQuery({
+    queryKey: ['villages-maintenance'],
+    queryFn: () => apiJson<VillageOption[]>('/api/v1/villages'),
+    enabled: canAddAssets && showAddMachine,
+  })
+
+  const addMachineMutation = useMutation({
+    mutationFn: () =>
+      apiJson('/api/v1/machines', {
+        method: 'POST',
+        body: JSON.stringify({
+          asset_code: mAssetCode.trim().toUpperCase(),
+          kind: mKind,
+          machine_type: mType,
+          status: 'AVAILABLE',
+          engine_hours: mEngineHours.trim() || '0',
+          service_interval_hours: mKind === 'IMPLEMENT' ? null : (mIntervalHours.trim() || '250'),
+          last_service_hours: mEngineHours.trim() || '0',
+          home_village_id: mVillageId ? Number(mVillageId) : null,
+        }),
+      }),
+    onSuccess: () => {
+      toast.success('Machine added to fleet')
+      setShowAddMachine(false)
+      setMAssetCode('')
+      setMEngineHours('0')
+      setMIntervalHours('250')
+      setMVillageId('')
+      void qc.invalidateQueries({ queryKey: ['maintenance-due'] })
+      void qc.invalidateQueries({ queryKey: ['machines'] })
+      void qc.invalidateQueries({ queryKey: ['dashboard'] })
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
   })
 
   const dueRows = dueResp?.results || []
@@ -276,27 +326,102 @@ export default function MaintenancePage() {
         title="Maintenance & Spare Parts"
         subtitle="Engine-hour servicing, breakdown dispatch, parts stock, and fleet readiness."
         actions={
-          <div className="inline-flex flex-wrap rounded-full bg-white border border-border p-1">
-            {([
-              ['due', 'Service Due'],
-              ['breakdowns', `Breakdowns (${breakdowns.filter((b) => b.status !== 'RESOLVED').length})`],
-              ['parts', 'Spare Parts'],
-              ...(canSeeFinance ? [['finance', 'Loans & Subsidy'] as const] : []),
-            ] as const).map(([key, label]) => (
+          <div className="flex flex-wrap items-center gap-2">
+            {canAddAssets && (
               <button
-                key={key}
                 type="button"
-                onClick={() => setTab(key)}
-                className={`px-3.5 py-1 rounded-full text-xs font-semibold ${
-                  tab === key ? 'bg-primary text-primary-foreground' : 'text-foreground'
-                }`}
+                onClick={() => setShowAddMachine((v) => !v)}
+                className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90"
               >
-                {label}
+                <Plus size={14} /> Add Machine
               </button>
-            ))}
+            )}
+            <div className="inline-flex flex-wrap rounded-full bg-white border border-border p-1">
+              {([
+                ['due', 'Service Due'],
+                ['breakdowns', `Breakdowns (${breakdowns.filter((b) => b.status !== 'RESOLVED').length})`],
+                ['parts', 'Spare Parts'],
+                ...(canSeeFinance ? [['finance', 'Loans & Subsidy'] as const] : []),
+              ] as const).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setTab(key)}
+                  className={`px-3.5 py-1 rounded-full text-xs font-semibold ${
+                    tab === key ? 'bg-primary text-primary-foreground' : 'text-foreground'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
         }
       />
+
+      {canAddAssets && showAddMachine && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            addMachineMutation.mutate()
+          }}
+          className="bg-white border border-primary/30 rounded-2xl p-4 shadow-sm grid grid-cols-1 sm:grid-cols-6 gap-3 items-end"
+        >
+          <div className="sm:col-span-6 flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-primary">Add New Machine / Implement</h3>
+            <button type="button" onClick={() => setShowAddMachine(false)} className="text-xs text-muted-foreground hover:text-foreground">
+              Close
+            </button>
+          </div>
+          <div>
+            <label className="block text-xs font-medium mb-1">Asset Code *</label>
+            <input type="text" required maxLength={16} value={mAssetCode} onChange={(e) => setMAssetCode(e.target.value)} placeholder="e.g. T-09" className="w-full" />
+          </div>
+          <div>
+            <label className="block text-xs font-medium mb-1">Kind</label>
+            <select value={mKind} onChange={(e) => setMKind(e.target.value as 'POWER_UNIT' | 'IMPLEMENT' | 'SELF_PROPELLED')} className="w-full">
+              <option value="POWER_UNIT">Power Unit</option>
+              <option value="IMPLEMENT">Implement</option>
+              <option value="SELF_PROPELLED">Self-Propelled</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-medium mb-1">Machine Type</label>
+            <select value={mType} onChange={(e) => setMType(e.target.value as 'TRACTOR' | 'ROTAVATOR' | 'SEED_DRILL' | 'COMBINE' | 'STRAW_REAPER')} className="w-full">
+              <option value="TRACTOR">Tractor</option>
+              <option value="ROTAVATOR">Rotavator</option>
+              <option value="SEED_DRILL">Seed Drill</option>
+              <option value="COMBINE">Combine Harvester</option>
+              <option value="STRAW_REAPER">Straw Reaper</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-medium mb-1">Engine Hours</label>
+            <input type="number" step="0.01" min="0" value={mEngineHours} onChange={(e) => setMEngineHours(e.target.value)} className="w-full" />
+          </div>
+          <div>
+            <label className="block text-xs font-medium mb-1">Service Interval (h)</label>
+            <input type="number" step="1" min="1" disabled={mKind === 'IMPLEMENT'} value={mIntervalHours} onChange={(e) => setMIntervalHours(e.target.value)} className="w-full disabled:opacity-50" />
+          </div>
+          <div>
+            <label className="block text-xs font-medium mb-1">Home Village</label>
+            <select value={mVillageId} onChange={(e) => setMVillageId(e.target.value)} className="w-full">
+              <option value="">Unassigned</option>
+              {villages.map((v) => (
+                <option key={v.id} value={v.id}>{v.name}</option>
+              ))}
+            </select>
+          </div>
+          <div className="sm:col-span-6 flex justify-end gap-2">
+            <button type="button" onClick={() => setShowAddMachine(false)} className="px-4 py-2 rounded-lg border border-border bg-white text-xs font-medium">
+              Cancel
+            </button>
+            <button type="submit" disabled={addMachineMutation.isPending} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 disabled:opacity-50">
+              {addMachineMutation.isPending ? 'Saving...' : 'Save Machine'}
+            </button>
+          </div>
+        </form>
+      )}
 
       {tab === 'due' && (
         <>

@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import type { User, AuthResponse, LoginRequest } from './api-types'
 import {
   ACCESS_TOKEN_KEY,
+  ACCOUNT_RESTRICTED_EVENT,
   AUTH_EXPIRED_EVENT,
   REFRESH_TOKEN_KEY,
   USER_KEY,
@@ -87,21 +88,54 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [handleExpired])
 
-  // Listen for auth-expired events from api-client and cross-tab logout
+  // Listen for auth-expired events, live restriction updates, focus refresh, and cross-tab logout
+  const refreshMe = useCallback(async () => {
+    if (!getAccessToken() && !getRefreshToken()) return
+    try {
+      const resp = await authenticatedFetch('/api/v1/auth/me')
+      if (!resp.ok) return
+      const me = (await resp.json()) as User
+      localStorage.setItem(USER_KEY, JSON.stringify(me))
+      setUser((prev) => {
+        if (
+          prev &&
+          prev.id === me.id &&
+          prev.role === me.role &&
+          prev.employment_status === me.employment_status &&
+          prev.status_reason === me.status_reason &&
+          prev.name === me.name
+        ) {
+          return prev
+        }
+        return me
+      })
+    } catch {
+      // Ignore transient network errors during background sync
+    }
+  }, [])
+
   useEffect(() => {
     const onExpired = () => handleExpired()
+    const onRestricted = () => void refreshMe()
+    const onFocus = () => void refreshMe()
     const onStorage = (e: StorageEvent) => {
       if (e.key === ACCESS_TOKEN_KEY && !e.newValue) {
         setUser(null)
       }
     }
     window.addEventListener(AUTH_EXPIRED_EVENT, onExpired)
+    window.addEventListener(ACCOUNT_RESTRICTED_EVENT, onRestricted)
+    window.addEventListener('focus', onFocus)
     window.addEventListener('storage', onStorage)
+    const timer = window.setInterval(() => void refreshMe(), 15_000)
     return () => {
       window.removeEventListener(AUTH_EXPIRED_EVENT, onExpired)
+      window.removeEventListener(ACCOUNT_RESTRICTED_EVENT, onRestricted)
+      window.removeEventListener('focus', onFocus)
       window.removeEventListener('storage', onStorage)
+      window.clearInterval(timer)
     }
-  }, [handleExpired])
+  }, [handleExpired, refreshMe])
 
   const login = async (credentials: LoginRequest): Promise<User> => {
     const payload = {
