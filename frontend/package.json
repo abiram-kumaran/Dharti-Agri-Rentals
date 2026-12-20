@@ -1,7 +1,8 @@
 {
   "name": "dharti-frontend",
+  "description": "Responsive web app and offline-friendly operator PWA for Dharti Agri Rentals",
   "private": true,
-  "version": "0.0.1",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",

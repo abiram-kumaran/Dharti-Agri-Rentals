@@ -1,13 +1,57 @@
+# Environment & secrets
 .env
+.env.local
+.env.*.local
+!.env.example
+
+# Python / Django
 *.pyc
+*.pyo
 __pycache__/
 .venv/
-node_modules/
-dist/
-backend/media/
-media/
-qa/backups/
+venv/
 backend/staticfiles/
 .pytest_cache/
 .ruff_cache/
+.coverage
+htmlcov/
+
+# Node / Frontend
+node_modules/
+dist/
+dist-ssr/
+coverage/
+.nyc_output/
+*.tsbuildinfo
+
+# Logs & temp files
+*.log
+*.tmp
+*.bak
+*.orig
+*.old
+*~
+*.swp
+*.swo
+
+# OS / IDE
 .DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Local media & database dumps
+media/
+backend/media/
+qa/backups/
+*.sql.bak
+*.dump
+*.sqlite3
+
+# AI assistant local folders
+.claude/
+.cursor/
+.agent/
+.aider*
+.windsurf/
+.gemini/
