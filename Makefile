@@ -7,7 +7,7 @@ RUFF := $(if $(VENV_PY),backend/.venv/bin/ruff,ruff)
 
 setup: db-up
 	@[ -f .env ] || cp .env.example .env
-	cd backend && python3 -m venv .venv || true
+	cd backend && (command -v python3.12 >/dev/null 2>&1 && python3.12 -m venv .venv || python3 -m venv .venv) || true
 	cd backend && . .venv/bin/activate && pip install -r requirements-dev.txt
 	@if [ -d frontend ]; then cd frontend && npm install; else echo "frontend/ not present yet — skipping npm install"; fi
 db-up:

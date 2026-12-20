@@ -58,7 +58,7 @@ Or without `make`:
 
 ```bash
 docker compose up -d db
-python3 -m venv backend/.venv
+python3.12 -m venv backend/.venv
 source backend/.venv/bin/activate
 pip install -r backend/requirements-dev.txt
 python backend/manage.py migrate
