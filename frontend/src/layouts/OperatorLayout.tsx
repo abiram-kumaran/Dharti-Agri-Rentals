@@ -11,7 +11,10 @@ export default function OperatorLayout() {
 
   const { data: badge } = useQuery({
     queryKey: ['notifications-badge', user?.id],
-    queryFn: () => apiJson<{ unread_count: number }>('/api/v1/notifications/me?status=PENDING'),
+    queryFn: () =>
+      apiJson<{ unread_count: number }>(
+        '/api/v1/notifications/me?status=PENDING'
+      ),
     enabled: user?.role === 'OPERATOR',
     refetchInterval: 15_000,
   })
@@ -24,7 +27,8 @@ export default function OperatorLayout() {
 
   const onNotifs = location.pathname.startsWith('/op/notifications')
   const isRestricted =
-    user?.employment_status === 'SUSPENDED' || user?.employment_status === 'TERMINATED'
+    user?.employment_status === 'SUSPENDED' ||
+    user?.employment_status === 'TERMINATED'
   const isTerminated = user?.employment_status === 'TERMINATED'
 
   return (
@@ -33,7 +37,9 @@ export default function OperatorLayout() {
       <header className="bg-primary text-primary-foreground px-4 pt-5 pb-4">
         <div className="max-w-2xl mx-auto flex items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-display italic">नमस्ते, {user?.name?.split(' ')[0]}</h1>
+            <h1 className="text-2xl font-display italic">
+              नमस्ते, {user?.name?.split(' ')[0]}
+            </h1>
             <p className="text-xs opacity-90">
               {isRestricted
                 ? `Account ${user?.employment_status?.toLowerCase()} — alerts only`
@@ -94,7 +100,8 @@ export default function OperatorLayout() {
             <strong>
               {isTerminated ? 'Account Terminated:' : 'Account Suspended:'}
             </strong>{' '}
-            {user?.status_reason || 'Only your Alerts tab is accessible until reinstated.'}{' '}
+            {user?.status_reason ||
+              'Only your Alerts tab is accessible until reinstated.'}{' '}
             <span className="opacity-80">
               Job features are locked until you are reactivated.
             </span>

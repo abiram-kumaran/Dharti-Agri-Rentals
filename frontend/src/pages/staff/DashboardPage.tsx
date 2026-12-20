@@ -1,8 +1,23 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts'
-import { Download, Share2, AlertTriangle, Plus, Landmark, Fuel } from 'lucide-react'
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
+  Legend,
+} from 'recharts'
+import {
+  Download,
+  Share2,
+  AlertTriangle,
+  Plus,
+  Landmark,
+  Fuel,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/lib/auth-context'
 import { apiJson, authenticatedFetch } from '@/lib/api-client'
@@ -53,8 +68,23 @@ interface DashboardResponse {
   machines: MachineRow[]
   idle_machines: string[]
   loss_making_machines: string[]
-  dues: { results: DuesRow[]; totals: { bucket_0_30: string; bucket_31_60: string; bucket_60_plus: string; total: string } }
-  fuel_anomalies: Array<{ fuel_log_id: number; asset_code: string; litres: string; litres_per_hour: string | null; flag_no_job: boolean; flag_high_consumption: boolean }>
+  dues: {
+    results: DuesRow[]
+    totals: {
+      bucket_0_30: string
+      bucket_31_60: string
+      bucket_60_plus: string
+      total: string
+    }
+  }
+  fuel_anomalies: Array<{
+    fuel_log_id: number
+    asset_code: string
+    litres: string
+    litres_per_hour: string | null
+    flag_no_job: boolean
+    flag_high_consumption: boolean
+  }>
   alerts: AlertRow[]
   counts: { active_jobs: number; pending_outbox: number; overdue_tools: number }
 }
@@ -78,11 +108,14 @@ interface LoanRow {
 export default function DashboardPage() {
   const { user } = useAuth()
   const isOwner = user?.role === 'OWNER'
-  const [range, setRange] = useState<'today' | 'week' | 'season'>(isOwner ? 'season' : 'today')
+  const [range, setRange] = useState<'today' | 'week' | 'season'>(
+    isOwner ? 'season' : 'today'
+  )
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['dashboard', range],
-    queryFn: () => apiJson<DashboardResponse>(`/api/v1/reports/dashboard?range=${range}`),
+    queryFn: () =>
+      apiJson<DashboardResponse>(`/api/v1/reports/dashboard?range=${range}`),
     refetchInterval: 30000,
   })
 
@@ -101,7 +134,7 @@ export default function DashboardPage() {
   const handleExport = async (metric: string) => {
     try {
       const resp = await authenticatedFetch(
-        `/api/v1/reports/export?metric=${encodeURIComponent(metric)}&range=${range}&format=csv`,
+        `/api/v1/reports/export?metric=${encodeURIComponent(metric)}&range=${range}&format=csv`
       )
       if (!resp.ok) throw new Error('Export failed')
       const blob = await resp.blob()
@@ -137,13 +170,23 @@ export default function DashboardPage() {
     Profit: Number(m.profit),
   }))
 
-  const monthlyEmiTotal = (loansResp?.results || []).reduce((acc, l) => acc + Number(l.emi_amount || 0), 0)
-  const subsidyTotal = (subsidyResp?.results || []).reduce((acc, s) => acc + Number(s.claim_amount || 0), 0)
+  const monthlyEmiTotal = (loansResp?.results || []).reduce(
+    (acc, l) => acc + Number(l.emi_amount || 0),
+    0
+  )
+  const subsidyTotal = (subsidyResp?.results || []).reduce(
+    (acc, s) => acc + Number(s.claim_amount || 0),
+    0
+  )
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title={isOwner ? `नमस्ते, ${user?.name || 'Owner'}` : `Operations Command — ${user?.name || 'Manager'}`}
+        title={
+          isOwner
+            ? `नमस्ते, ${user?.name || 'Owner'}`
+            : `Operations Command — ${user?.name || 'Manager'}`
+        }
         subtitle={
           data
             ? isOwner
@@ -160,7 +203,9 @@ export default function DashboardPage() {
                   type="button"
                   onClick={() => setRange(r)}
                   className={`px-3 py-1 rounded-full text-xs font-semibold capitalize transition-colors ${
-                    range === r ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-muted/50'
+                    range === r
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-foreground hover:bg-muted/50'
                   }`}
                 >
                   {r}
@@ -202,20 +247,36 @@ export default function DashboardPage() {
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="bg-white rounded-2xl border border-border p-5 shadow-soft">
-              <div className="text-xs text-muted-foreground font-medium">Total Income</div>
-              <div className="text-3xl font-display text-primary mt-1">{formatINR(data.totals.income)}</div>
-              <div className="text-xs text-muted-foreground mt-1 capitalize">{range} billed revenue</div>
+              <div className="text-xs text-muted-foreground font-medium">
+                Total Income
+              </div>
+              <div className="text-3xl font-display text-primary mt-1">
+                {formatINR(data.totals.income)}
+              </div>
+              <div className="text-xs text-muted-foreground mt-1 capitalize">
+                {range} billed revenue
+              </div>
             </div>
             <div className="bg-white rounded-2xl border border-border p-5 shadow-soft">
-              <div className="text-xs text-muted-foreground font-medium">Running Cost (incl. EMIs)</div>
-              <div className="text-3xl font-display text-foreground mt-1">{formatINR(data.totals.cost)}</div>
-              <div className="text-xs text-muted-foreground mt-1">Fuel, service, parts, wages, EMI</div>
+              <div className="text-xs text-muted-foreground font-medium">
+                Running Cost (incl. EMIs)
+              </div>
+              <div className="text-3xl font-display text-foreground mt-1">
+                {formatINR(data.totals.cost)}
+              </div>
+              <div className="text-xs text-muted-foreground mt-1">
+                Fuel, service, parts, wages, EMI
+              </div>
             </div>
             <div className="bg-white rounded-2xl border border-border p-5 shadow-soft">
-              <div className="text-xs text-muted-foreground font-medium">Net Profit</div>
+              <div className="text-xs text-muted-foreground font-medium">
+                Net Profit
+              </div>
               <div
                 className={`text-3xl font-display mt-1 ${
-                  Number(data.totals.profit) >= 0 ? 'text-success' : 'text-destructive'
+                  Number(data.totals.profit) >= 0
+                    ? 'text-success'
+                    : 'text-destructive'
                 }`}
               >
                 {formatINR(data.totals.profit)}
@@ -225,8 +286,12 @@ export default function DashboardPage() {
               </div>
             </div>
             <div className="bg-white rounded-2xl border border-border p-5 shadow-soft">
-              <div className="text-xs text-muted-foreground font-medium">Pending Dues</div>
-              <div className="text-3xl font-display text-destructive mt-1">{formatINR(data.totals.dues)}</div>
+              <div className="text-xs text-muted-foreground font-medium">
+                Pending Dues
+              </div>
+              <div className="text-3xl font-display text-destructive mt-1">
+                {formatINR(data.totals.dues)}
+              </div>
               <div className="text-xs text-muted-foreground mt-1">
                 Idle fleet: {data.idle_machines.join(', ') || 'None'}
               </div>
@@ -234,33 +299,47 @@ export default function DashboardPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Link to="/app/maintenance" className="bg-white rounded-2xl border border-border p-4 shadow-soft hover:border-primary flex items-center justify-between gap-3">
+            <Link
+              to="/app/maintenance"
+              className="bg-white rounded-2xl border border-border p-4 shadow-soft hover:border-primary flex items-center justify-between gap-3"
+            >
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center text-primary">
                   <Landmark size={18} />
                 </div>
                 <div>
-                  <div className="text-xs text-muted-foreground">Loans &amp; 40% Harvester Subsidy</div>
+                  <div className="text-xs text-muted-foreground">
+                    Loans &amp; 40% Harvester Subsidy
+                  </div>
                   <div className="font-semibold text-sm text-foreground">
-                    EMIs: {formatINR(monthlyEmiTotal)}/mo · Subsidy Tracked: {formatINR(subsidyTotal)}
+                    EMIs: {formatINR(monthlyEmiTotal)}/mo · Subsidy Tracked:{' '}
+                    {formatINR(subsidyTotal)}
                   </div>
                 </div>
               </div>
               <span className="text-xs font-medium text-primary">Manage →</span>
             </Link>
-            <Link to="/app/fuel" className="bg-white rounded-2xl border border-border p-4 shadow-soft hover:border-destructive flex items-center justify-between gap-3">
+            <Link
+              to="/app/fuel"
+              className="bg-white rounded-2xl border border-border p-4 shadow-soft hover:border-destructive flex items-center justify-between gap-3"
+            >
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-destructive/10 flex items-center justify-center text-destructive">
                   <Fuel size={18} />
                 </div>
                 <div>
-                  <div className="text-xs text-muted-foreground">Diesel Anomaly Monitor</div>
+                  <div className="text-xs text-muted-foreground">
+                    Diesel Anomaly Monitor
+                  </div>
                   <div className="font-semibold text-sm text-foreground">
-                    {data.fuel_anomalies.length} suspicious fills flagged (no job or &gt;1.5× L/h)
+                    {data.fuel_anomalies.length} suspicious fills flagged (no
+                    job or &gt;1.5× L/h)
                   </div>
                 </div>
               </div>
-              <span className="text-xs font-medium text-destructive">Inspect →</span>
+              <span className="text-xs font-medium text-destructive">
+                Inspect →
+              </span>
             </Link>
           </div>
         </>
@@ -268,25 +347,61 @@ export default function DashboardPage() {
 
       {data && !isOwner && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <Link to="/app/jobs" className="bg-white rounded-2xl border border-border p-5 shadow-soft hover:border-primary">
-            <div className="text-xs text-muted-foreground font-medium">Active Field Jobs</div>
-            <div className="text-3xl font-display text-primary mt-1">{data.counts.active_jobs}</div>
-            <div className="text-xs text-muted-foreground mt-1">Monitor &amp; resolve disputes →</div>
+          <Link
+            to="/app/jobs"
+            className="bg-white rounded-2xl border border-border p-5 shadow-soft hover:border-primary"
+          >
+            <div className="text-xs text-muted-foreground font-medium">
+              Active Field Jobs
+            </div>
+            <div className="text-3xl font-display text-primary mt-1">
+              {data.counts.active_jobs}
+            </div>
+            <div className="text-xs text-muted-foreground mt-1">
+              Monitor &amp; resolve disputes →
+            </div>
           </Link>
-          <Link to="/app/tools" className="bg-white rounded-2xl border border-border p-5 shadow-soft hover:border-destructive">
-            <div className="text-xs text-muted-foreground font-medium">Overdue Tools</div>
-            <div className="text-3xl font-display text-destructive mt-1">{data.counts.overdue_tools}</div>
-            <div className="text-xs text-muted-foreground mt-1">Sprayers &amp; pumps pending return →</div>
+          <Link
+            to="/app/tools"
+            className="bg-white rounded-2xl border border-border p-5 shadow-soft hover:border-destructive"
+          >
+            <div className="text-xs text-muted-foreground font-medium">
+              Overdue Tools
+            </div>
+            <div className="text-3xl font-display text-destructive mt-1">
+              {data.counts.overdue_tools}
+            </div>
+            <div className="text-xs text-muted-foreground mt-1">
+              Sprayers &amp; pumps pending return →
+            </div>
           </Link>
-          <Link to="/app/messages" className="bg-white rounded-2xl border border-border p-5 shadow-soft hover:border-primary">
-            <div className="text-xs text-muted-foreground font-medium">Pending Hindi Messages</div>
-            <div className="text-3xl font-display text-foreground mt-1">{data.counts.pending_outbox}</div>
-            <div className="text-xs text-muted-foreground mt-1">WhatsApp outbox queue →</div>
+          <Link
+            to="/app/messages"
+            className="bg-white rounded-2xl border border-border p-5 shadow-soft hover:border-primary"
+          >
+            <div className="text-xs text-muted-foreground font-medium">
+              Pending Hindi Messages
+            </div>
+            <div className="text-3xl font-display text-foreground mt-1">
+              {data.counts.pending_outbox}
+            </div>
+            <div className="text-xs text-muted-foreground mt-1">
+              WhatsApp outbox queue →
+            </div>
           </Link>
-          <Link to="/app/billing" className="bg-white rounded-2xl border border-border p-5 shadow-soft hover:border-primary">
-            <div className="text-xs text-muted-foreground font-medium">Village Dues to Collect</div>
-            <div className="text-3xl font-display text-destructive mt-1">{formatINR(data.totals.dues)}</div>
-            <div className="text-xs text-muted-foreground mt-1">Collect cash/UPI &amp; send reminders →</div>
+          <Link
+            to="/app/billing"
+            className="bg-white rounded-2xl border border-border p-5 shadow-soft hover:border-primary"
+          >
+            <div className="text-xs text-muted-foreground font-medium">
+              Village Dues to Collect
+            </div>
+            <div className="text-3xl font-display text-destructive mt-1">
+              {formatINR(data.totals.dues)}
+            </div>
+            <div className="text-xs text-muted-foreground mt-1">
+              Collect cash/UPI &amp; send reminders →
+            </div>
           </Link>
         </div>
       )}
@@ -297,43 +412,88 @@ export default function DashboardPage() {
             {isOwner ? (
               <div className="xl:col-span-2 bg-white rounded-2xl border border-border p-5 shadow-soft">
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-                  <h3 className="text-lg font-display text-primary">Machine Income vs Cost</h3>
+                  <h3 className="text-lg font-display text-primary">
+                    Machine Income vs Cost
+                  </h3>
                   <span className="text-xs text-muted-foreground">
                     Idle: {data.idle_machines.join(', ') || 'None'}
                   </span>
                 </div>
                 <div className="h-64 w-full min-w-0">
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={chartData} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
+                    <BarChart
+                      data={chartData}
+                      margin={{ top: 8, right: 12, left: 0, bottom: 8 }}
+                    >
                       <XAxis dataKey="name" tick={{ fontSize: 12 }} />
                       <YAxis tick={{ fontSize: 11 }} />
                       <Tooltip formatter={(v: number) => formatINR(v)} />
                       <Legend />
-                      <Bar dataKey="Income" fill="#0F3C65" radius={[6, 6, 0, 0]} />
-                      <Bar dataKey="Cost" fill="#D97236" radius={[6, 6, 0, 0]} />
+                      <Bar
+                        dataKey="Income"
+                        fill="#0F3C65"
+                        radius={[6, 6, 0, 0]}
+                      />
+                      <Bar
+                        dataKey="Cost"
+                        fill="#D97236"
+                        radius={[6, 6, 0, 0]}
+                      />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
               </div>
             ) : (
               <div className="xl:col-span-2 bg-white rounded-2xl border border-border p-5 shadow-soft">
-                <h3 className="text-lg font-display text-primary mb-3">Quick Operations Actions</h3>
+                <h3 className="text-lg font-display text-primary mb-3">
+                  Quick Operations Actions
+                </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <Link to="/app/intake" className="border border-border rounded-xl p-4 hover:bg-secondary/50 transition-colors">
-                    <div className="font-semibold text-sm text-primary">Intake Inbox</div>
-                    <p className="text-xs text-muted-foreground mt-1">Convert missed calls &amp; WhatsApp voice notes to bookings.</p>
+                  <Link
+                    to="/app/intake"
+                    className="border border-border rounded-xl p-4 hover:bg-secondary/50 transition-colors"
+                  >
+                    <div className="font-semibold text-sm text-primary">
+                      Intake Inbox
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Convert missed calls &amp; WhatsApp voice notes to
+                      bookings.
+                    </p>
                   </Link>
-                  <Link to="/app/bookings/new" className="border border-border rounded-xl p-4 hover:bg-secondary/50 transition-colors">
-                    <div className="font-semibold text-sm text-primary">New / Group Booking</div>
-                    <p className="text-xs text-muted-foreground mt-1">Single farmer or Sarpanch 20-family batch booking.</p>
+                  <Link
+                    to="/app/bookings/new"
+                    className="border border-border rounded-xl p-4 hover:bg-secondary/50 transition-colors"
+                  >
+                    <div className="font-semibold text-sm text-primary">
+                      New / Group Booking
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Single farmer or Sarpanch 20-family batch booking.
+                    </p>
                   </Link>
-                  <Link to="/app/schedule" className="border border-border rounded-xl p-4 hover:bg-secondary/50 transition-colors">
-                    <div className="font-semibold text-sm text-primary">Schedule Board</div>
-                    <p className="text-xs text-muted-foreground mt-1">Apply weather holds, check leave blocks, run allocator.</p>
+                  <Link
+                    to="/app/schedule"
+                    className="border border-border rounded-xl p-4 hover:bg-secondary/50 transition-colors"
+                  >
+                    <div className="font-semibold text-sm text-primary">
+                      Schedule Board
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Apply weather holds, check leave blocks, run allocator.
+                    </p>
                   </Link>
-                  <Link to="/app/tools" className="border border-border rounded-xl p-4 hover:bg-secondary/50 transition-colors">
-                    <div className="font-semibold text-sm text-primary">Tools Counter</div>
-                    <p className="text-xs text-muted-foreground mt-1">Check out sprayers/pumps (₹1,000 deposit) &amp; settle late returns.</p>
+                  <Link
+                    to="/app/tools"
+                    className="border border-border rounded-xl p-4 hover:bg-secondary/50 transition-colors"
+                  >
+                    <div className="font-semibold text-sm text-primary">
+                      Tools Counter
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Check out sprayers/pumps (₹1,000 deposit) &amp; settle
+                      late returns.
+                    </p>
                   </Link>
                 </div>
               </div>
@@ -342,7 +502,8 @@ export default function DashboardPage() {
             <div className="bg-white rounded-2xl border border-border p-5 shadow-soft">
               <div className="flex items-center justify-between mb-3">
                 <h3 className="text-lg font-display text-primary flex items-center gap-1.5">
-                  <AlertTriangle size={18} className="text-warning" /> Operational Alerts
+                  <AlertTriangle size={18} className="text-warning" />{' '}
+                  Operational Alerts
                 </h3>
                 <span className="text-xs font-semibold bg-secondary px-2 py-0.5 rounded-full">
                   {data.alerts.length}
@@ -350,12 +511,19 @@ export default function DashboardPage() {
               </div>
               <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
                 {data.alerts.length === 0 && (
-                  <p className="text-sm text-muted-foreground">All clear — no open alerts.</p>
+                  <p className="text-sm text-muted-foreground">
+                    All clear — no open alerts.
+                  </p>
                 )}
                 {data.alerts.map((a, idx) => (
-                  <div key={`${a.kind}-${a.entity_id}-${idx}`} className="border border-border rounded-xl p-3 text-xs space-y-1">
+                  <div
+                    key={`${a.kind}-${a.entity_id}-${idx}`}
+                    className="border border-border rounded-xl p-3 text-xs space-y-1"
+                  >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-foreground">{a.kind.replace(/_/g, ' ')}</span>
+                      <span className="font-semibold text-foreground">
+                        {a.kind.replace(/_/g, ' ')}
+                      </span>
                       <StatusChip status={a.severity} />
                     </div>
                     <p className="text-muted-foreground">{a.message}</p>
@@ -367,8 +535,13 @@ export default function DashboardPage() {
 
           <div className="bg-white rounded-2xl border border-border p-5 shadow-soft">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-              <h3 className="text-lg font-display text-primary">Dues by Village (Aging)</h3>
-              <Link to="/app/billing" className="text-xs font-medium text-primary hover:underline">
+              <h3 className="text-lg font-display text-primary">
+                Dues by Village (Aging)
+              </h3>
+              <Link
+                to="/app/billing"
+                className="text-xs font-medium text-primary hover:underline"
+              >
                 Open Billing →
               </Link>
             </div>
@@ -385,12 +558,23 @@ export default function DashboardPage() {
                 </thead>
                 <tbody>
                   {data.dues.results.slice(0, 12).map((row) => (
-                    <tr key={row.village_id} className="border-b border-border/50 last:border-0">
+                    <tr
+                      key={row.village_id}
+                      className="border-b border-border/50 last:border-0"
+                    >
                       <td className="py-2 pr-3 font-medium">{row.village}</td>
-                      <td className="py-2 px-3 text-right">{formatINR(row.bucket_0_30)}</td>
-                      <td className="py-2 px-3 text-right">{formatINR(row.bucket_31_60)}</td>
-                      <td className="py-2 px-3 text-right text-destructive font-medium">{formatINR(row.bucket_60_plus)}</td>
-                      <td className="py-2 pl-3 text-right font-semibold">{formatINR(row.total)}</td>
+                      <td className="py-2 px-3 text-right">
+                        {formatINR(row.bucket_0_30)}
+                      </td>
+                      <td className="py-2 px-3 text-right">
+                        {formatINR(row.bucket_31_60)}
+                      </td>
+                      <td className="py-2 px-3 text-right text-destructive font-medium">
+                        {formatINR(row.bucket_60_plus)}
+                      </td>
+                      <td className="py-2 pl-3 text-right font-semibold">
+                        {formatINR(row.total)}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

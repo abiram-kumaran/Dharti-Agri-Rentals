@@ -45,7 +45,7 @@ INSTALLED_APPS = [
     "drf_spectacular",
     "django_filters",
     "corsheaders",
-    # local apps (one owner each; see docs/09)
+    # local apps
     "apps.common",
     "apps.accounts",
     "apps.farmers",

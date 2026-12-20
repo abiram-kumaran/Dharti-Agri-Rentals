@@ -38,24 +38,70 @@ export function formatIstDate(iso: string | null | undefined): string {
   })
 }
 
-export function StatusChip({ status, label }: { status: string; label?: string }) {
+export function StatusChip({
+  status,
+  label,
+}: {
+  status: string
+  label?: string
+}) {
   const s = (status || '').toUpperCase()
   let cls = 'bg-muted text-foreground'
   if (
-    ['CONFIRMED', 'PAID', 'AVAILABLE', 'IN_STORE', 'COMPLETED', 'BILLED', 'DONE', 'SENT', 'OK', 'RESOLVED', 'CONVERTED'].includes(s)
+    [
+      'CONFIRMED',
+      'PAID',
+      'AVAILABLE',
+      'IN_STORE',
+      'COMPLETED',
+      'BILLED',
+      'DONE',
+      'SENT',
+      'OK',
+      'RESOLVED',
+      'CONVERTED',
+    ].includes(s)
   ) {
     cls = 'bg-success/15 text-success'
   } else if (
-    ['WAITLISTED', 'PARTIAL', 'REQUESTED', 'PENDING', 'DUE_SOON', 'OPEN', 'AWAITING_CONFIRMATION', 'CHECKED_OUT', 'STARTED', 'SCHEDULED'].includes(s)
+    [
+      'WAITLISTED',
+      'PARTIAL',
+      'REQUESTED',
+      'PENDING',
+      'DUE_SOON',
+      'OPEN',
+      'AWAITING_CONFIRMATION',
+      'CHECKED_OUT',
+      'STARTED',
+      'SCHEDULED',
+    ].includes(s)
   ) {
     cls = 'bg-warning/25 text-foreground'
   } else if (
-    ['OVERDUE', 'HARD_STOP', 'CRITICAL', 'HIGH', 'DISPUTED', 'OUT_OF_SERVICE', 'PART_WAITING', 'DEAD', 'FAILED', 'UNPAID', 'RETIRED', 'DAMAGED', 'LOST', 'UNDER_REPAIR'].includes(s)
+    [
+      'OVERDUE',
+      'HARD_STOP',
+      'CRITICAL',
+      'HIGH',
+      'DISPUTED',
+      'OUT_OF_SERVICE',
+      'PART_WAITING',
+      'DEAD',
+      'FAILED',
+      'UNPAID',
+      'RETIRED',
+      'DAMAGED',
+      'LOST',
+      'UNDER_REPAIR',
+    ].includes(s)
   ) {
     cls = 'bg-destructive/15 text-destructive'
   }
   return (
-    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap ${cls}`}>
+    <span
+      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap ${cls}`}
+    >
       {label || status}
     </span>
   )
@@ -73,10 +119,16 @@ export function PageHeader({
   return (
     <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
       <div className="min-w-0">
-        <h2 className="text-3xl font-display text-primary leading-tight">{title}</h2>
-        {subtitle && <p className="text-sm text-muted-foreground mt-1">{subtitle}</p>}
+        <h2 className="text-3xl font-display text-primary leading-tight">
+          {title}
+        </h2>
+        {subtitle && (
+          <p className="text-sm text-muted-foreground mt-1">{subtitle}</p>
+        )}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && (
+        <div className="flex flex-wrap items-center gap-2">{actions}</div>
+      )}
     </div>
   )
 }
@@ -90,7 +142,13 @@ export function LoadingCard({ label = 'Loading data...' }: { label?: string }) {
   )
 }
 
-export function ErrorBanner({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+export function ErrorBanner({
+  error,
+  onRetry,
+}: {
+  error: unknown
+  onRetry?: () => void
+}) {
   return (
     <div
       role="alert"
@@ -113,13 +171,20 @@ export function ErrorBanner({ error, onRetry }: { error: unknown; onRetry?: () =
   )
 }
 
-export function EmptyState({ title, subtitle }: { title: string; subtitle?: string }) {
+export function EmptyState({
+  title,
+  subtitle,
+}: {
+  title: string
+  subtitle?: string
+}) {
   return (
     <div className="bg-white rounded-2xl border border-border p-10 text-center">
       <Inbox size={28} className="mx-auto text-muted-foreground mb-2" />
       <p className="font-medium text-foreground">{title}</p>
-      {subtitle && <p className="text-sm text-muted-foreground mt-1">{subtitle}</p>}
+      {subtitle && (
+        <p className="text-sm text-muted-foreground mt-1">{subtitle}</p>
+      )}
     </div>
   )
 }
-

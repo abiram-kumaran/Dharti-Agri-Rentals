@@ -53,14 +53,23 @@ export default function ToolsPage() {
   const [condition, setCondition] = useState('GOOD')
   const [notes, setNotes] = useState('')
 
-  const { data: toolsResp, isLoading, error, refetch } = useQuery({
+  const {
+    data: toolsResp,
+    isLoading,
+    error,
+    refetch,
+  } = useQuery({
     queryKey: ['tools'],
-    queryFn: () => apiJson<{ count: number; results: ToolRow[] }>('/api/v1/tools?page_size=100'),
+    queryFn: () =>
+      apiJson<{ count: number; results: ToolRow[] }>(
+        '/api/v1/tools?page_size=100'
+      ),
   })
 
   const { data: overdueResp } = useQuery({
     queryKey: ['tools-overdue'],
-    queryFn: () => apiJson<{ overdue: OverdueCheckout[] }>('/api/v1/tool-checkouts/overdue'),
+    queryFn: () =>
+      apiJson<{ overdue: OverdueCheckout[] }>('/api/v1/tool-checkouts/overdue'),
   })
 
   const tools = toolsResp?.results || []
@@ -70,7 +79,7 @@ export default function ToolsPage() {
   const checkoutMutation = useMutation({
     mutationFn: async () => {
       const farmer = await apiJson<{ id: number; name: string }>(
-        `/api/v1/farmers/lookup?phone=${encodeURIComponent(farmerPhone.trim())}`,
+        `/api/v1/farmers/lookup?phone=${encodeURIComponent(farmerPhone.trim())}`
       )
       const toolId = Number(selectedToolId || availableTools[0]?.id)
       const payload: Record<string, unknown> = {
@@ -149,7 +158,9 @@ export default function ToolsPage() {
           className="bg-white rounded-2xl border border-border p-5 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end shadow-soft"
         >
           <div>
-            <label htmlFor="tc-tool" className="block text-xs font-medium mb-1">Tool (In Store)</label>
+            <label htmlFor="tc-tool" className="block text-xs font-medium mb-1">
+              Tool (In Store)
+            </label>
             <select
               id="tc-tool"
               value={selectedToolId || String(availableTools[0]?.id || '')}
@@ -164,18 +175,48 @@ export default function ToolsPage() {
             </select>
           </div>
           <div>
-            <label htmlFor="tc-phone" className="block text-xs font-medium mb-1">Farmer Phone</label>
-            <input id="tc-phone" type="tel" required placeholder="9100000005" value={farmerPhone} onChange={(e) => setFarmerPhone(e.target.value)} className="w-full" />
+            <label
+              htmlFor="tc-phone"
+              className="block text-xs font-medium mb-1"
+            >
+              Farmer Phone
+            </label>
+            <input
+              id="tc-phone"
+              type="tel"
+              required
+              placeholder="9100000005"
+              value={farmerPhone}
+              onChange={(e) => setFarmerPhone(e.target.value)}
+              className="w-full"
+            />
           </div>
           <div>
-            <label htmlFor="tc-due" className="block text-xs font-medium mb-1">Due Back (IST)</label>
-            <input id="tc-due" type="datetime-local" required value={dueAt} onChange={(e) => setDueAt(e.target.value)} className="w-full" />
+            <label htmlFor="tc-due" className="block text-xs font-medium mb-1">
+              Due Back (IST)
+            </label>
+            <input
+              id="tc-due"
+              type="datetime-local"
+              required
+              value={dueAt}
+              onChange={(e) => setDueAt(e.target.value)}
+              className="w-full"
+            />
           </div>
           <div className="flex gap-2">
-            <button type="submit" disabled={checkoutMutation.isPending} className="flex-1 bg-primary text-primary-foreground py-2 rounded-lg text-xs font-medium">
+            <button
+              type="submit"
+              disabled={checkoutMutation.isPending}
+              className="flex-1 bg-primary text-primary-foreground py-2 rounded-lg text-xs font-medium"
+            >
               Checkout (₹1,000 dep)
             </button>
-            <button type="button" onClick={() => setShowCheckout(false)} className="px-3 py-2 border border-border rounded-lg text-xs">
+            <button
+              type="button"
+              onClick={() => setShowCheckout(false)}
+              className="px-3 py-2 border border-border rounded-lg text-xs"
+            >
               Cancel
             </button>
           </div>
@@ -193,15 +234,25 @@ export default function ToolsPage() {
 
       {overdue.length > 0 && (
         <section className="bg-destructive/5 border border-destructive/30 rounded-2xl p-5 space-y-3">
-          <h3 className="text-lg font-display text-destructive">Overdue Checkouts</h3>
+          <h3 className="text-lg font-display text-destructive">
+            Overdue Checkouts
+          </h3>
           <div className="space-y-2">
             {overdue.map((co) => (
-              <div key={co.checkout_id} className="bg-white rounded-xl border border-border p-3 flex flex-wrap items-center justify-between gap-3">
+              <div
+                key={co.checkout_id}
+                className="bg-white rounded-xl border border-border p-3 flex flex-wrap items-center justify-between gap-3"
+              >
                 <div className="text-sm">
                   <span className="font-semibold text-primary">
-                    {typeof co.tool === 'string' ? co.tool : co.tool?.asset_code}
+                    {typeof co.tool === 'string'
+                      ? co.tool
+                      : co.tool?.asset_code}
                   </span>{' '}
-                  · {typeof co.farmer === 'string' ? co.farmer : `${co.farmer?.name} (${co.farmer?.phone})`}
+                  ·{' '}
+                  {typeof co.farmer === 'string'
+                    ? co.farmer
+                    : `${co.farmer?.name} (${co.farmer?.phone})`}
                   <div className="text-xs text-muted-foreground">
                     Due: {formatIstDateTime(co.due_at)}
                     {co.days_late != null ? ` · ${co.days_late} days late` : ''}
@@ -230,8 +281,14 @@ export default function ToolsPage() {
               className="bg-white rounded-xl border-2 border-primary/30 p-4 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end"
             >
               <div>
-                <label className="block text-xs font-medium mb-1">Return Condition</label>
-                <select value={condition} onChange={(e) => setCondition(e.target.value)} className="w-full">
+                <label className="block text-xs font-medium mb-1">
+                  Return Condition
+                </label>
+                <select
+                  value={condition}
+                  onChange={(e) => setCondition(e.target.value)}
+                  className="w-full"
+                >
                   <option value="GOOD">Good</option>
                   <option value="MINOR_WEAR">Minor Wear</option>
                   <option value="DAMAGED">Damaged</option>
@@ -240,13 +297,27 @@ export default function ToolsPage() {
               </div>
               <div className="sm:col-span-2">
                 <label className="block text-xs font-medium mb-1">Notes</label>
-                <input type="text" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Condition notes (e.g. cracked tank)" className="w-full" />
+                <input
+                  type="text"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Condition notes (e.g. cracked tank)"
+                  className="w-full"
+                />
               </div>
               <div className="flex gap-2">
-                <button type="submit" disabled={returnMutation.isPending} className="flex-1 bg-primary text-primary-foreground py-2 rounded-lg text-xs font-medium">
+                <button
+                  type="submit"
+                  disabled={returnMutation.isPending}
+                  className="flex-1 bg-primary text-primary-foreground py-2 rounded-lg text-xs font-medium"
+                >
                   Settle
                 </button>
-                <button type="button" onClick={() => setReturnTarget(null)} className="px-3 py-2 border border-border rounded-lg text-xs">
+                <button
+                  type="button"
+                  onClick={() => setReturnTarget(null)}
+                  className="px-3 py-2 border border-border rounded-lg text-xs"
+                >
                   Cancel
                 </button>
               </div>
@@ -260,12 +331,21 @@ export default function ToolsPage() {
 
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
         {tools.map((t) => (
-          <div key={t.id} className="bg-white rounded-2xl border border-border p-3.5 space-y-1.5 shadow-soft">
-            <span className="font-display text-lg text-primary">{t.asset_code}</span>
-            <div className="text-xs text-muted-foreground">{t.tool_type_label || t.tool_type.replace(/_/g, ' ')}</div>
+          <div
+            key={t.id}
+            className="bg-white rounded-2xl border border-border p-3.5 space-y-1.5 shadow-soft"
+          >
+            <span className="font-display text-lg text-primary">
+              {t.asset_code}
+            </span>
+            <div className="text-xs text-muted-foreground">
+              {t.tool_type_label || t.tool_type.replace(/_/g, ' ')}
+            </div>
             <div className="flex items-center justify-between pt-1">
               <StatusChip status={t.status} />
-              <span className="text-[11px] text-muted-foreground">{formatINR(t.deposit)}</span>
+              <span className="text-[11px] text-muted-foreground">
+                {formatINR(t.deposit)}
+              </span>
             </div>
           </div>
         ))}

@@ -1,7 +1,15 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bell, CalendarOff, CheckCircle2, MapPin, Ruler, ShieldAlert, Wrench } from 'lucide-react'
+import {
+  Bell,
+  CalendarOff,
+  CheckCircle2,
+  MapPin,
+  Ruler,
+  ShieldAlert,
+  Wrench,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/lib/auth-context'
 import { apiJson } from '@/lib/api-client'
@@ -44,10 +52,14 @@ interface NotificationsResponse {
 }
 
 const ROLE_SUBTITLE: Record<string, string> = {
-  OWNER: 'Operational alerts, mechanic escalations, area disputes, and notices sent directly to your account.',
-  MANAGER: 'Breakdown alerts, area disputes, and notices sent directly to your account.',
-  MECHANIC: 'Only breakdown/service alerts and account notices assigned to your mechanic login.',
-  OPERATOR: 'Only account and job notices sent directly to your operator login.',
+  OWNER:
+    'Operational alerts, mechanic escalations, area disputes, and notices sent directly to your account.',
+  MANAGER:
+    'Breakdown alerts, area disputes, and notices sent directly to your account.',
+  MECHANIC:
+    'Only breakdown/service alerts and account notices assigned to your mechanic login.',
+  OPERATOR:
+    'Only account and job notices sent directly to your operator login.',
 }
 
 export default function MechanicNotificationsPage() {
@@ -55,16 +67,19 @@ export default function MechanicNotificationsPage() {
   const qc = useQueryClient()
   const [filter, setFilter] = useState<'ALL' | 'PENDING'>('ALL')
   const isRestricted =
-    user?.employment_status === 'SUSPENDED' || user?.employment_status === 'TERMINATED'
+    user?.employment_status === 'SUSPENDED' ||
+    user?.employment_status === 'TERMINATED'
   const canOpenMaintenance =
     !isRestricted &&
-    (user?.role === 'OWNER' || user?.role === 'MANAGER' || user?.role === 'MECHANIC')
+    (user?.role === 'OWNER' ||
+      user?.role === 'MANAGER' ||
+      user?.role === 'MECHANIC')
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['role-notifications', user?.id, filter],
     queryFn: () =>
       apiJson<NotificationsResponse>(
-        `/api/v1/notifications/me${filter === 'PENDING' ? '?status=PENDING' : ''}`,
+        `/api/v1/notifications/me${filter === 'PENDING' ? '?status=PENDING' : ''}`
       ),
     refetchInterval: 15_000,
   })
@@ -95,10 +110,12 @@ export default function MechanicNotificationsPage() {
         }
         actions={
           <div className="inline-flex rounded-full bg-white border border-border p-1 shadow-sm">
-            {([
-              ['ALL', 'All'],
-              ['PENDING', `New (${unread})`],
-            ] as const).map(([key, label]) => (
+            {(
+              [
+                ['ALL', 'All'],
+                ['PENDING', `New (${unread})`],
+              ] as const
+            ).map(([key, label]) => (
               <button
                 key={key}
                 type="button"
@@ -155,16 +172,19 @@ export default function MechanicNotificationsPage() {
                     {isMechanicAlert && (
                       <>
                         <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-0.5 text-xs font-semibold text-primary-foreground">
-                          <Wrench size={12} /> {alert.payload?.machine || 'Machine'}
+                          <Wrench size={12} />{' '}
+                          {alert.payload?.machine || 'Machine'}
                         </span>
                         <span className="inline-flex items-center gap-1 rounded-full bg-white border border-border px-2.5 py-0.5 text-xs text-muted-foreground">
-                          <MapPin size={12} /> {alert.payload?.village || 'Indore'}
+                          <MapPin size={12} />{' '}
+                          {alert.payload?.village || 'Indore'}
                         </span>
                       </>
                     )}
                     {isStatus && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-0.5 text-xs font-semibold text-primary-foreground">
-                        <ShieldAlert size={12} /> {statusLabel || 'STATUS UPDATE'}
+                        <ShieldAlert size={12} />{' '}
+                        {statusLabel || 'STATUS UPDATE'}
                       </span>
                     )}
                     {isLeave && (
@@ -192,13 +212,21 @@ export default function MechanicNotificationsPage() {
                       </span>
                     )}
                   </div>
-                  <p className="text-sm font-semibold text-foreground">{headline}</p>
+                  <p className="text-sm font-semibold text-foreground">
+                    {headline}
+                  </p>
                   {(isStatus || isLeave) && alert.payload?.actor_name && (
                     <p className="text-xs text-muted-foreground">
-                      From: <span className="font-medium text-foreground">{alert.payload.actor_name}</span>
+                      From:{' '}
+                      <span className="font-medium text-foreground">
+                        {alert.payload.actor_name}
+                      </span>
                     </p>
                   )}
-                  <p className="text-xs text-muted-foreground leading-relaxed" lang="hi">
+                  <p
+                    className="text-xs text-muted-foreground leading-relaxed"
+                    lang="hi"
+                  >
                     {alert.rendered_text}
                   </p>
                 </div>
@@ -234,7 +262,9 @@ export default function MechanicNotificationsPage() {
               <Bell size={20} />
             </div>
             <p className="text-sm font-medium text-foreground">
-              {filter === 'PENDING' ? 'No new notifications right now.' : 'No notifications yet.'}
+              {filter === 'PENDING'
+                ? 'No new notifications right now.'
+                : 'No notifications yet.'}
             </p>
             <p className="text-xs text-muted-foreground">
               Messages and alerts for your role will appear here automatically.

@@ -18,7 +18,9 @@ export const DEFAULT_FLAGS: FeatureFlags = {
 }
 
 function envOverride(name: FeatureFlagName): boolean | undefined {
-  const raw = (import.meta.env as Record<string, string | undefined>)[`VITE_${name}`]
+  const raw = (import.meta.env as Record<string, string | undefined>)[
+    `VITE_${name}`
+  ]
   if (raw === undefined) return undefined
   return ['1', 'true', 'yes', 'on'].includes(raw.trim().toLowerCase())
 }
@@ -29,15 +31,23 @@ async function fetchFlags(): Promise<FeatureFlags> {
     if (!resp.ok) return { ...DEFAULT_FLAGS }
     const data = (await resp.json()) as Partial<FeatureFlags>
     return {
-      FEATURE_CAPACITY_PLANNER: envOverride('FEATURE_CAPACITY_PLANNER') ?? Boolean(data.FEATURE_CAPACITY_PLANNER),
-      FEATURE_FAIRNESS_LEDGER: envOverride('FEATURE_FAIRNESS_LEDGER') ?? Boolean(data.FEATURE_FAIRNESS_LEDGER),
-      FEATURE_REPLAN: envOverride('FEATURE_REPLAN') ?? Boolean(data.FEATURE_REPLAN),
-      FEATURE_AREA_LEDGER: envOverride('FEATURE_AREA_LEDGER') ?? Boolean(data.FEATURE_AREA_LEDGER),
-      FEATURE_ODOO_EXPORT: envOverride('FEATURE_ODOO_EXPORT') ?? Boolean(data.FEATURE_ODOO_EXPORT),
+      FEATURE_CAPACITY_PLANNER:
+        envOverride('FEATURE_CAPACITY_PLANNER') ??
+        Boolean(data.FEATURE_CAPACITY_PLANNER),
+      FEATURE_FAIRNESS_LEDGER:
+        envOverride('FEATURE_FAIRNESS_LEDGER') ??
+        Boolean(data.FEATURE_FAIRNESS_LEDGER),
+      FEATURE_REPLAN:
+        envOverride('FEATURE_REPLAN') ?? Boolean(data.FEATURE_REPLAN),
+      FEATURE_AREA_LEDGER:
+        envOverride('FEATURE_AREA_LEDGER') ?? Boolean(data.FEATURE_AREA_LEDGER),
+      FEATURE_ODOO_EXPORT:
+        envOverride('FEATURE_ODOO_EXPORT') ?? Boolean(data.FEATURE_ODOO_EXPORT),
     }
   } catch {
     return {
-      FEATURE_CAPACITY_PLANNER: envOverride('FEATURE_CAPACITY_PLANNER') ?? false,
+      FEATURE_CAPACITY_PLANNER:
+        envOverride('FEATURE_CAPACITY_PLANNER') ?? false,
       FEATURE_FAIRNESS_LEDGER: envOverride('FEATURE_FAIRNESS_LEDGER') ?? false,
       FEATURE_REPLAN: envOverride('FEATURE_REPLAN') ?? false,
       FEATURE_AREA_LEDGER: envOverride('FEATURE_AREA_LEDGER') ?? false,
@@ -59,7 +69,9 @@ export function useFeatureFlags() {
   }
 }
 
-export function isFeatureEnabled(flags: FeatureFlags | undefined, name: FeatureFlagName): boolean {
+export function isFeatureEnabled(
+  flags: FeatureFlags | undefined,
+  name: FeatureFlagName
+): boolean {
   return Boolean(flags?.[name])
 }
-

@@ -20,7 +20,12 @@ interface MachineItem {
 }
 
 export default function FleetPage() {
-  const { data: machines = [], isLoading: mLoading, error: mErr, refetch: mRefetch } = useQuery({
+  const {
+    data: machines = [],
+    isLoading: mLoading,
+    error: mErr,
+    refetch: mRefetch,
+  } = useQuery({
     queryKey: ['machines'],
     queryFn: () => apiJson<MachineItem[]>('/api/v1/machines'),
   })
@@ -36,23 +41,37 @@ export default function FleetPage() {
       {mErr && <ErrorBanner error={mErr} onRetry={() => mRefetch()} />}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {machines.map((m) => {
-          const hrsSince = Math.max(0, Number(m.engine_hours) - Number(m.last_service_hours))
+          const hrsSince = Math.max(
+            0,
+            Number(m.engine_hours) - Number(m.last_service_hours)
+          )
           const interval = Number(m.service_interval_hours || 0)
-          const pct = interval > 0 ? Math.min(100, Math.round((hrsSince / interval) * 100)) : 0
+          const pct =
+            interval > 0
+              ? Math.min(100, Math.round((hrsSince / interval) * 100))
+              : 0
           return (
-            <div key={m.id} className="bg-white rounded-2xl border border-border p-4 space-y-2.5 shadow-soft">
+            <div
+              key={m.id}
+              className="bg-white rounded-2xl border border-border p-4 space-y-2.5 shadow-soft"
+            >
               <div className="flex items-center justify-between">
-                <div className="font-display text-xl text-primary">{m.asset_code}</div>
+                <div className="font-display text-xl text-primary">
+                  {m.asset_code}
+                </div>
                 <StatusChip status={m.status} />
               </div>
               <div className="text-xs text-muted-foreground">
-                {m.machine_type.replace(/_/g, ' ')} · {m.kind.replace(/_/g, ' ')}
+                {m.machine_type.replace(/_/g, ' ')} ·{' '}
+                {m.kind.replace(/_/g, ' ')}
               </div>
               {interval > 0 ? (
                 <div className="space-y-1">
                   <div className="flex justify-between text-xs">
                     <span>Service meter</span>
-                    <span className="font-semibold">{hrsSince.toFixed(1)} / {interval} h</span>
+                    <span className="font-semibold">
+                      {hrsSince.toFixed(1)} / {interval} h
+                    </span>
                   </div>
                   <div className="h-2 bg-muted rounded-full overflow-hidden">
                     <div
@@ -65,7 +84,9 @@ export default function FleetPage() {
                   </div>
                 </div>
               ) : (
-                <div className="text-xs text-muted-foreground">Implement (no engine hour meter)</div>
+                <div className="text-xs text-muted-foreground">
+                  Implement (no engine hour meter)
+                </div>
               )}
             </div>
           )

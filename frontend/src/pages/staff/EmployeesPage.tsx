@@ -115,7 +115,8 @@ function IconButton({
     leave: 'border-primary/30 bg-secondary/60 text-primary hover:bg-secondary',
     suspend: 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100',
     terminate: 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100',
-    reactivate: 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100',
+    reactivate:
+      'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100',
   }
   return (
     <button
@@ -173,13 +174,19 @@ function Modal({
         className="w-full max-w-md rounded-2xl bg-white shadow-xl border border-border overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className={`px-5 py-4 border-b flex items-start justify-between gap-3 ${headerBg}`}>
+        <div
+          className={`px-5 py-4 border-b flex items-start justify-between gap-3 ${headerBg}`}
+        >
           <div>
             <h3 className="text-base font-semibold flex items-center gap-2">
               {icon}
               {title}
             </h3>
-            {subtitle && <p className="text-xs opacity-80 mt-0.5 leading-relaxed">{subtitle}</p>}
+            {subtitle && (
+              <p className="text-xs opacity-80 mt-0.5 leading-relaxed">
+                {subtitle}
+              </p>
+            )}
           </div>
           <button
             type="button"
@@ -203,13 +210,15 @@ export default function EmployeesPage() {
   const canManageStaff = user?.role === 'OWNER' || user?.role === 'MANAGER'
 
   const [tab, setTab] = useState<'managers' | 'mechanics' | 'operators'>(
-    user?.role === 'OWNER' ? 'managers' : 'operators',
+    user?.role === 'OWNER' ? 'managers' : 'operators'
   )
   const [lastSuccess, setLastSuccess] = useState<string | null>(null)
   const [modalError, setModalError] = useState<string | null>(null)
 
   // Add forms
-  const [activeForm, setActiveForm] = useState<null | 'manager' | 'mechanic' | 'operator'>(null)
+  const [activeForm, setActiveForm] = useState<
+    null | 'manager' | 'mechanic' | 'operator'
+  >(null)
   const [mgrName, setMgrName] = useState('')
   const [mgrPhone, setMgrPhone] = useState('')
   const [mgrPassword, setMgrPassword] = useState('')
@@ -400,13 +409,18 @@ export default function EmployeesPage() {
           body,
         })
       }
-      return apiJson(`/api/v1/operators/${leaveTarget.operatorId}/unavailability`, {
-        method: 'POST',
-        body,
-      })
+      return apiJson(
+        `/api/v1/operators/${leaveTarget.operatorId}/unavailability`,
+        {
+          method: 'POST',
+          body,
+        }
+      )
     },
     onSuccess: () => {
-      notifySuccess(`Leave recorded for ${leaveTarget?.name} — notification sent & schedule updated.`)
+      notifySuccess(
+        `Leave recorded for ${leaveTarget?.name} — notification sent & schedule updated.`
+      )
       setLeaveTarget(null)
       setLeaveStart('')
       setLeaveEnd('')
@@ -432,7 +446,9 @@ export default function EmployeesPage() {
           : statusTarget?.nextStatus === 'SUSPENDED'
             ? 'suspended'
             : 'reactivated'
-      notifySuccess(`${statusTarget?.name} ${verb} — notification sent & database updated.`)
+      notifySuccess(
+        `${statusTarget?.name} ${verb} — notification sent & database updated.`
+      )
       setStatusTarget(null)
       setStatusMessage('')
       refreshAll()
@@ -479,7 +495,11 @@ export default function EmployeesPage() {
         <IconButton title={`Edit ${name}`} onClick={onEdit} tone="neutral">
           <Pencil size={14} />
         </IconButton>
-        <IconButton title={`Grant Leave to ${name}`} onClick={onLeave} tone="leave">
+        <IconButton
+          title={`Grant Leave to ${name}`}
+          onClick={onLeave}
+          tone="leave"
+        >
           <CalendarOff size={14} />
         </IconButton>
         {canStatusActions && userId && !isSelf ? (
@@ -536,11 +556,19 @@ export default function EmployeesPage() {
           !isSelf &&
           fallbackToggle && (
             <IconButton
-              title={fallbackToggle.isActive ? `Deactivate ${name}` : `Activate ${name}`}
+              title={
+                fallbackToggle.isActive
+                  ? `Deactivate ${name}`
+                  : `Activate ${name}`
+              }
               onClick={fallbackToggle.onClick}
               tone={fallbackToggle.isActive ? 'suspend' : 'reactivate'}
             >
-              {fallbackToggle.isActive ? <PauseCircle size={14} /> : <RotateCcw size={14} />}
+              {fallbackToggle.isActive ? (
+                <PauseCircle size={14} />
+              ) : (
+                <RotateCcw size={14} />
+              )}
             </IconButton>
           )
         )}
@@ -559,11 +587,13 @@ export default function EmployeesPage() {
         }
         actions={
           <div className="inline-flex rounded-full bg-white border border-border p-1 shadow-sm">
-            {([
-              ['managers', `Managers (${managers.length})`],
-              ['mechanics', `Mechanics (${mechanics.length})`],
-              ['operators', `Operators (${operators.length})`],
-            ] as const).map(([key, label]) => (
+            {(
+              [
+                ['managers', `Managers (${managers.length})`],
+                ['mechanics', `Mechanics (${mechanics.length})`],
+                ['operators', `Operators (${operators.length})`],
+              ] as const
+            ).map(([key, label]) => (
               <button
                 key={key}
                 type="button"
@@ -584,7 +614,10 @@ export default function EmployeesPage() {
       {lastSuccess && (
         <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-2 font-medium">
-            <CheckCircle2 size={16} className="text-emerald-700 flex-shrink-0" />
+            <CheckCircle2
+              size={16}
+              className="text-emerald-700 flex-shrink-0"
+            />
             {lastSuccess}
           </span>
           <button
@@ -600,11 +633,21 @@ export default function EmployeesPage() {
 
       {/* Compact icon legend */}
       <div className="flex flex-wrap items-center gap-4 text-[11px] text-muted-foreground">
-        <span className="inline-flex items-center gap-1.5"><Pencil size={12} /> Edit</span>
-        <span className="inline-flex items-center gap-1.5 text-primary"><CalendarOff size={12} /> Leave</span>
-        <span className="inline-flex items-center gap-1.5 text-amber-700"><PauseCircle size={12} /> Suspend</span>
-        <span className="inline-flex items-center gap-1.5 text-red-700"><Ban size={12} /> Terminate</span>
-        <span className="inline-flex items-center gap-1.5 text-emerald-700"><RotateCcw size={12} /> Reactivate</span>
+        <span className="inline-flex items-center gap-1.5">
+          <Pencil size={12} /> Edit
+        </span>
+        <span className="inline-flex items-center gap-1.5 text-primary">
+          <CalendarOff size={12} /> Leave
+        </span>
+        <span className="inline-flex items-center gap-1.5 text-amber-700">
+          <PauseCircle size={12} /> Suspend
+        </span>
+        <span className="inline-flex items-center gap-1.5 text-red-700">
+          <Ban size={12} /> Terminate
+        </span>
+        <span className="inline-flex items-center gap-1.5 text-emerald-700">
+          <RotateCcw size={12} /> Reactivate
+        </span>
       </div>
 
       {isLoading && <LoadingCard label="Loading employees..." />}
@@ -612,277 +655,316 @@ export default function EmployeesPage() {
 
       {/* Tab 1: Managers */}
       {tab === 'managers' && (
-      <section className="bg-white rounded-2xl border border-border shadow-sm overflow-hidden">
-        <div className="px-5 py-4 border-b border-border flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <UserCog size={18} className="text-primary" />
-            <h2 className="font-semibold text-primary">Managers</h2>
-            <span className="text-xs rounded-full bg-secondary text-primary px-2.5 py-0.5 font-medium">
-              {managers.length}
-            </span>
+        <section className="bg-white rounded-2xl border border-border shadow-sm overflow-hidden">
+          <div className="px-5 py-4 border-b border-border flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <UserCog size={18} className="text-primary" />
+              <h2 className="font-semibold text-primary">Managers</h2>
+              <span className="text-xs rounded-full bg-secondary text-primary px-2.5 py-0.5 font-medium">
+                {managers.length}
+              </span>
+            </div>
+            {isOwner ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setModalError(null)
+                  setActiveForm('manager')
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90"
+              >
+                <Plus size={14} /> Add Manager
+              </button>
+            ) : (
+              <span className="text-xs text-muted-foreground">
+                Read-only — only the Owner can manage or grant leave to managers
+              </span>
+            )}
           </div>
-          {isOwner ? (
-            <button
-              type="button"
-              onClick={() => {
-                setModalError(null)
-                setActiveForm('manager')
-              }}
-              className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90"
-            >
-              <Plus size={14} /> Add Manager
-            </button>
-          ) : (
-            <span className="text-xs text-muted-foreground">
-              Read-only — only the Owner can manage or grant leave to managers
-            </span>
-          )}
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/40 text-left text-xs uppercase text-muted-foreground">
-              <tr>
-                <th className="p-3">Name</th>
-                <th className="p-3">Phone</th>
-                <th className="p-3">Status</th>
-                {isOwner && <th className="p-3 text-right">Actions</th>}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {managers.map((m) => (
-                <tr key={m.id}>
-                  <td className="p-3">
-                    <div className="font-medium text-foreground">{m.name}</div>
-                    {m.status_reason && (
-                      <div className="text-xs text-muted-foreground mt-0.5">Note: {m.status_reason}</div>
-                    )}
-                  </td>
-                  <td className="p-3 text-muted-foreground">{m.phone}</td>
-                  <td className="p-3">
-                    <EmploymentBadge status={m.employment_status} />
-                  </td>
-                  {isOwner && (
-                    <td className="p-3 text-right whitespace-nowrap">
-                      {renderActionIcons({
-                        onEdit: () => {
-                          setModalError(null)
-                          setEditingUser({ kind: 'managers', row: m })
-                          setEditUserName(m.name)
-                          setEditUserPassword('')
-                        },
-                        onLeave: () =>
-                          openLeave({ userId: m.id, name: m.name, roleLabel: 'Manager' }),
-                        canStatusActions: true,
-                        status: m.employment_status,
-                        userId: m.id,
-                        name: m.name,
-                        roleLabel: 'Manager',
-                      })}
-                    </td>
-                  )}
-                </tr>
-              ))}
-              {!isLoading && managers.length === 0 && (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-muted/40 text-left text-xs uppercase text-muted-foreground">
                 <tr>
-                  <td colSpan={isOwner ? 4 : 3} className="p-6 text-center text-muted-foreground">
-                    No managers added yet.
-                  </td>
+                  <th className="p-3">Name</th>
+                  <th className="p-3">Phone</th>
+                  <th className="p-3">Status</th>
+                  {isOwner && <th className="p-3 text-right">Actions</th>}
                 </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {managers.map((m) => (
+                  <tr key={m.id}>
+                    <td className="p-3">
+                      <div className="font-medium text-foreground">
+                        {m.name}
+                      </div>
+                      {m.status_reason && (
+                        <div className="text-xs text-muted-foreground mt-0.5">
+                          Note: {m.status_reason}
+                        </div>
+                      )}
+                    </td>
+                    <td className="p-3 text-muted-foreground">{m.phone}</td>
+                    <td className="p-3">
+                      <EmploymentBadge status={m.employment_status} />
+                    </td>
+                    {isOwner && (
+                      <td className="p-3 text-right whitespace-nowrap">
+                        {renderActionIcons({
+                          onEdit: () => {
+                            setModalError(null)
+                            setEditingUser({ kind: 'managers', row: m })
+                            setEditUserName(m.name)
+                            setEditUserPassword('')
+                          },
+                          onLeave: () =>
+                            openLeave({
+                              userId: m.id,
+                              name: m.name,
+                              roleLabel: 'Manager',
+                            }),
+                          canStatusActions: true,
+                          status: m.employment_status,
+                          userId: m.id,
+                          name: m.name,
+                          roleLabel: 'Manager',
+                        })}
+                      </td>
+                    )}
+                  </tr>
+                ))}
+                {!isLoading && managers.length === 0 && (
+                  <tr>
+                    <td
+                      colSpan={isOwner ? 4 : 3}
+                      className="p-6 text-center text-muted-foreground"
+                    >
+                      No managers added yet.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
       )}
 
       {/* Tab 2: Mechanics */}
       {tab === 'mechanics' && (
-      <section className="bg-white rounded-2xl border border-border shadow-sm overflow-hidden">
-        <div className="px-5 py-4 border-b border-border flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Wrench size={18} className="text-primary" />
-            <h2 className="font-semibold text-primary">Mechanics</h2>
-            <span className="text-xs rounded-full bg-secondary text-primary px-2.5 py-0.5 font-medium">
-              {mechanics.length}
-            </span>
+        <section className="bg-white rounded-2xl border border-border shadow-sm overflow-hidden">
+          <div className="px-5 py-4 border-b border-border flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Wrench size={18} className="text-primary" />
+              <h2 className="font-semibold text-primary">Mechanics</h2>
+              <span className="text-xs rounded-full bg-secondary text-primary px-2.5 py-0.5 font-medium">
+                {mechanics.length}
+              </span>
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="hidden sm:inline text-xs text-muted-foreground">
+                Owner &amp; Manager can edit, grant leave, suspend, or terminate
+              </span>
+              {canManageStaff && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setModalError(null)
+                    setActiveForm('mechanic')
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90"
+                >
+                  <Plus size={14} /> Add Mechanic
+                </button>
+              )}
+            </div>
           </div>
-          <div className="flex items-center gap-3">
-            <span className="hidden sm:inline text-xs text-muted-foreground">
-              Owner &amp; Manager can edit, grant leave, suspend, or terminate
-            </span>
-            {canManageStaff && (
-              <button
-                type="button"
-                onClick={() => {
-                  setModalError(null)
-                  setActiveForm('mechanic')
-                }}
-                className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90"
-              >
-                <Plus size={14} /> Add Mechanic
-              </button>
-            )}
-          </div>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/40 text-left text-xs uppercase text-muted-foreground">
-              <tr>
-                <th className="p-3">Name</th>
-                <th className="p-3">Phone</th>
-                <th className="p-3">Status</th>
-                {canManageStaff && <th className="p-3 text-right">Actions</th>}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {mechanics.map((m) => (
-                <tr key={m.id}>
-                  <td className="p-3">
-                    <div className="font-medium text-foreground">{m.name}</div>
-                    {m.status_reason && (
-                      <div className="text-xs text-muted-foreground mt-0.5">Note: {m.status_reason}</div>
-                    )}
-                  </td>
-                  <td className="p-3 text-muted-foreground">{m.phone}</td>
-                  <td className="p-3">
-                    <EmploymentBadge status={m.employment_status} />
-                  </td>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-muted/40 text-left text-xs uppercase text-muted-foreground">
+                <tr>
+                  <th className="p-3">Name</th>
+                  <th className="p-3">Phone</th>
+                  <th className="p-3">Status</th>
                   {canManageStaff && (
-                    <td className="p-3 text-right whitespace-nowrap">
-                      {renderActionIcons({
-                        onEdit: () => {
-                          setModalError(null)
-                          setEditingUser({ kind: 'mechanics', row: m })
-                          setEditUserName(m.name)
-                          setEditUserPassword('')
-                        },
-                        onLeave: () =>
-                          openLeave({ userId: m.id, name: m.name, roleLabel: 'Mechanic' }),
-                        canStatusActions: true,
-                        status: m.employment_status,
-                        userId: m.id,
-                        name: m.name,
-                        roleLabel: 'Mechanic',
-                      })}
-                    </td>
+                    <th className="p-3 text-right">Actions</th>
                   )}
                 </tr>
-              ))}
-              {!isLoading && mechanics.length === 0 && (
-                <tr>
-                  <td colSpan={canManageStaff ? 4 : 3} className="p-6 text-center text-muted-foreground">
-                    No mechanics added yet.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {mechanics.map((m) => (
+                  <tr key={m.id}>
+                    <td className="p-3">
+                      <div className="font-medium text-foreground">
+                        {m.name}
+                      </div>
+                      {m.status_reason && (
+                        <div className="text-xs text-muted-foreground mt-0.5">
+                          Note: {m.status_reason}
+                        </div>
+                      )}
+                    </td>
+                    <td className="p-3 text-muted-foreground">{m.phone}</td>
+                    <td className="p-3">
+                      <EmploymentBadge status={m.employment_status} />
+                    </td>
+                    {canManageStaff && (
+                      <td className="p-3 text-right whitespace-nowrap">
+                        {renderActionIcons({
+                          onEdit: () => {
+                            setModalError(null)
+                            setEditingUser({ kind: 'mechanics', row: m })
+                            setEditUserName(m.name)
+                            setEditUserPassword('')
+                          },
+                          onLeave: () =>
+                            openLeave({
+                              userId: m.id,
+                              name: m.name,
+                              roleLabel: 'Mechanic',
+                            }),
+                          canStatusActions: true,
+                          status: m.employment_status,
+                          userId: m.id,
+                          name: m.name,
+                          roleLabel: 'Mechanic',
+                        })}
+                      </td>
+                    )}
+                  </tr>
+                ))}
+                {!isLoading && mechanics.length === 0 && (
+                  <tr>
+                    <td
+                      colSpan={canManageStaff ? 4 : 3}
+                      className="p-6 text-center text-muted-foreground"
+                    >
+                      No mechanics added yet.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
       )}
 
       {/* Tab 3: Operators */}
       {tab === 'operators' && (
-      <section className="bg-white rounded-2xl border border-border shadow-sm overflow-hidden">
-        <div className="px-5 py-4 border-b border-border flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <UserCheck size={18} className="text-primary" />
-            <h2 className="font-semibold text-primary">Operators</h2>
-            <span className="text-xs rounded-full bg-secondary text-primary px-2.5 py-0.5 font-medium">
-              {operators.length}
-            </span>
+        <section className="bg-white rounded-2xl border border-border shadow-sm overflow-hidden">
+          <div className="px-5 py-4 border-b border-border flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <UserCheck size={18} className="text-primary" />
+              <h2 className="font-semibold text-primary">Operators</h2>
+              <span className="text-xs rounded-full bg-secondary text-primary px-2.5 py-0.5 font-medium">
+                {operators.length}
+              </span>
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="hidden sm:inline text-xs text-muted-foreground">
+                Leave automatically replans conflicting assignments
+              </span>
+              {canManageStaff && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setModalError(null)
+                    setActiveForm('operator')
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90"
+                >
+                  <Plus size={14} /> Add Operator
+                </button>
+              )}
+            </div>
           </div>
-          <div className="flex items-center gap-3">
-            <span className="hidden sm:inline text-xs text-muted-foreground">
-              Leave automatically replans conflicting assignments
-            </span>
-            {canManageStaff && (
-              <button
-                type="button"
-                onClick={() => {
-                  setModalError(null)
-                  setActiveForm('operator')
-                }}
-                className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90"
-              >
-                <Plus size={14} /> Add Operator
-              </button>
-            )}
-          </div>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/40 text-left text-xs uppercase text-muted-foreground">
-              <tr>
-                <th className="p-3">Name</th>
-                <th className="p-3">Phone</th>
-                <th className="p-3">Home Village</th>
-                <th className="p-3">Wage</th>
-                <th className="p-3">Status</th>
-                {canManageStaff && <th className="p-3 text-right">Actions</th>}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {operators.map((op) => (
-                <tr key={op.id}>
-                  <td className="p-3">
-                    <div className="font-medium text-foreground">{op.name}</div>
-                    {op.status_reason && (
-                      <div className="text-xs text-muted-foreground mt-0.5">Note: {op.status_reason}</div>
-                    )}
-                  </td>
-                  <td className="p-3 text-muted-foreground">{op.phone || '—'}</td>
-                  <td className="p-3 text-muted-foreground">{op.home_village_name || '—'}</td>
-                  <td className="p-3">{formatINR(op.hourly_wage)}/h</td>
-                  <td className="p-3">
-                    <EmploymentBadge status={op.employment_status} />
-                  </td>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-muted/40 text-left text-xs uppercase text-muted-foreground">
+                <tr>
+                  <th className="p-3">Name</th>
+                  <th className="p-3">Phone</th>
+                  <th className="p-3">Home Village</th>
+                  <th className="p-3">Wage</th>
+                  <th className="p-3">Status</th>
                   {canManageStaff && (
-                    <td className="p-3 text-right whitespace-nowrap">
-                      {renderActionIcons({
-                        onEdit: () => {
-                          setModalError(null)
-                          setEditingOp(op)
-                          setEditOpName(op.name)
-                          setEditOpWage(op.hourly_wage)
-                          setEditOpVillageId(op.home_village ? String(op.home_village) : '')
-                        },
-                        onLeave: () =>
-                          openLeave({
-                            userId: op.user,
-                            operatorId: op.id,
-                            name: op.name,
-                            roleLabel: 'Operator',
-                          }),
-                        canStatusActions: true,
-                        status: op.employment_status,
-                        userId: op.user,
-                        name: op.name,
-                        roleLabel: 'Operator',
-                        fallbackToggle: {
-                          isActive: op.is_active,
-                          onClick: () =>
-                            updateOperatorMutation.mutate({
-                              id: op.id,
-                              body: { is_active: !op.is_active },
-                            }),
-                        },
-                      })}
-                    </td>
+                    <th className="p-3 text-right">Actions</th>
                   )}
                 </tr>
-              ))}
-              {!isLoading && operators.length === 0 && (
-                <tr>
-                  <td colSpan={canManageStaff ? 6 : 5} className="p-6 text-center text-muted-foreground">
-                    No operators added yet.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {operators.map((op) => (
+                  <tr key={op.id}>
+                    <td className="p-3">
+                      <div className="font-medium text-foreground">
+                        {op.name}
+                      </div>
+                      {op.status_reason && (
+                        <div className="text-xs text-muted-foreground mt-0.5">
+                          Note: {op.status_reason}
+                        </div>
+                      )}
+                    </td>
+                    <td className="p-3 text-muted-foreground">
+                      {op.phone || '—'}
+                    </td>
+                    <td className="p-3 text-muted-foreground">
+                      {op.home_village_name || '—'}
+                    </td>
+                    <td className="p-3">{formatINR(op.hourly_wage)}/h</td>
+                    <td className="p-3">
+                      <EmploymentBadge status={op.employment_status} />
+                    </td>
+                    {canManageStaff && (
+                      <td className="p-3 text-right whitespace-nowrap">
+                        {renderActionIcons({
+                          onEdit: () => {
+                            setModalError(null)
+                            setEditingOp(op)
+                            setEditOpName(op.name)
+                            setEditOpWage(op.hourly_wage)
+                            setEditOpVillageId(
+                              op.home_village ? String(op.home_village) : ''
+                            )
+                          },
+                          onLeave: () =>
+                            openLeave({
+                              userId: op.user,
+                              operatorId: op.id,
+                              name: op.name,
+                              roleLabel: 'Operator',
+                            }),
+                          canStatusActions: true,
+                          status: op.employment_status,
+                          userId: op.user,
+                          name: op.name,
+                          roleLabel: 'Operator',
+                          fallbackToggle: {
+                            isActive: op.is_active,
+                            onClick: () =>
+                              updateOperatorMutation.mutate({
+                                id: op.id,
+                                body: { is_active: !op.is_active },
+                              }),
+                          },
+                        })}
+                      </td>
+                    )}
+                  </tr>
+                ))}
+                {!isLoading && operators.length === 0 && (
+                  <tr>
+                    <td
+                      colSpan={canManageStaff ? 6 : 5}
+                      className="p-6 text-center text-muted-foreground"
+                    >
+                      No operators added yet.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
       )}
 
       {/* --- MODALS --- */}
@@ -904,7 +986,13 @@ export default function EmployeesPage() {
                 ? 'Login will be revoked immediately and this message is saved to their Notifications / outbox.'
                 : 'Account access will be restored and this message is sent to their Notifications tab.'
           }`}
-          icon={statusTarget.nextStatus === 'ACTIVE' ? <RotateCcw size={18} /> : <ShieldAlert size={18} />}
+          icon={
+            statusTarget.nextStatus === 'ACTIVE' ? (
+              <RotateCcw size={18} />
+            ) : (
+              <ShieldAlert size={18} />
+            )
+          }
           tone={
             statusTarget.nextStatus === 'TERMINATED'
               ? 'red'
@@ -961,7 +1049,9 @@ export default function EmployeesPage() {
               </button>
               <button
                 type="submit"
-                disabled={statusMutation.isPending || statusMessage.trim().length < 5}
+                disabled={
+                  statusMutation.isPending || statusMessage.trim().length < 5
+                }
                 className={`px-4 py-2 rounded-lg text-xs font-semibold text-white disabled:opacity-50 ${
                   statusTarget.nextStatus === 'TERMINATED'
                     ? 'bg-red-600 hover:bg-red-700'
@@ -970,7 +1060,9 @@ export default function EmployeesPage() {
                       : 'bg-emerald-700 hover:bg-emerald-800'
                 }`}
               >
-                {statusMutation.isPending ? 'Saving...' : 'Confirm & Send Message'}
+                {statusMutation.isPending
+                  ? 'Saving...'
+                  : 'Confirm & Send Message'}
               </button>
             </div>
           </form>
@@ -993,7 +1085,9 @@ export default function EmployeesPage() {
             className="space-y-4"
           >
             <div>
-              <label className="block text-xs font-semibold mb-1">Leave Start *</label>
+              <label className="block text-xs font-semibold mb-1">
+                Leave Start *
+              </label>
               <input
                 type="datetime-local"
                 autoFocus
@@ -1004,7 +1098,9 @@ export default function EmployeesPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">Leave End *</label>
+              <label className="block text-xs font-semibold mb-1">
+                Leave End *
+              </label>
               <input
                 type="datetime-local"
                 required
@@ -1014,7 +1110,9 @@ export default function EmployeesPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">Reason *</label>
+              <label className="block text-xs font-semibold mb-1">
+                Reason *
+              </label>
               <input
                 type="text"
                 required
@@ -1052,8 +1150,18 @@ export default function EmployeesPage() {
       {/* Add Manager / Mechanic modal */}
       {(activeForm === 'manager' || activeForm === 'mechanic') && (
         <Modal
-          title={activeForm === 'manager' ? 'Create Manager Account' : 'Create Mechanic Account'}
-          icon={activeForm === 'manager' ? <Shield size={18} /> : <Wrench size={18} />}
+          title={
+            activeForm === 'manager'
+              ? 'Create Manager Account'
+              : 'Create Mechanic Account'
+          }
+          icon={
+            activeForm === 'manager' ? (
+              <Shield size={18} />
+            ) : (
+              <Wrench size={18} />
+            )
+          }
           onClose={() => setActiveForm(null)}
         >
           <form
@@ -1065,7 +1173,9 @@ export default function EmployeesPage() {
             className="space-y-4"
           >
             <div>
-              <label className="block text-xs font-semibold mb-1">Full Name *</label>
+              <label className="block text-xs font-semibold mb-1">
+                Full Name *
+              </label>
               <input
                 type="text"
                 autoFocus
@@ -1074,14 +1184,22 @@ export default function EmployeesPage() {
                 maxLength={80}
                 value={activeForm === 'manager' ? mgrName : mechName}
                 onChange={(e) =>
-                  activeForm === 'manager' ? setMgrName(e.target.value) : setMechName(e.target.value)
+                  activeForm === 'manager'
+                    ? setMgrName(e.target.value)
+                    : setMechName(e.target.value)
                 }
-                placeholder={activeForm === 'manager' ? 'e.g. Meena Sharma' : 'e.g. Suresh Kumar'}
+                placeholder={
+                  activeForm === 'manager'
+                    ? 'e.g. Meena Sharma'
+                    : 'e.g. Suresh Kumar'
+                }
                 className="w-full"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">Phone (10 digits) *</label>
+              <label className="block text-xs font-semibold mb-1">
+                Phone (10 digits) *
+              </label>
               <input
                 type="tel"
                 required
@@ -1089,14 +1207,18 @@ export default function EmployeesPage() {
                 pattern="[6-9][0-9]{9}"
                 value={activeForm === 'manager' ? mgrPhone : mechPhone}
                 onChange={(e) =>
-                  activeForm === 'manager' ? setMgrPhone(e.target.value) : setMechPhone(e.target.value)
+                  activeForm === 'manager'
+                    ? setMgrPhone(e.target.value)
+                    : setMechPhone(e.target.value)
                 }
                 placeholder="98XXXXXXXX"
                 className="w-full"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">Password *</label>
+              <label className="block text-xs font-semibold mb-1">
+                Password *
+              </label>
               <input
                 type="password"
                 required
@@ -1126,10 +1248,14 @@ export default function EmployeesPage() {
               </button>
               <button
                 type="submit"
-                disabled={createManagerMutation.isPending || createMechanicMutation.isPending}
+                disabled={
+                  createManagerMutation.isPending ||
+                  createMechanicMutation.isPending
+                }
                 className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 disabled:opacity-50"
               >
-                {createManagerMutation.isPending || createMechanicMutation.isPending
+                {createManagerMutation.isPending ||
+                createMechanicMutation.isPending
                   ? 'Saving...'
                   : activeForm === 'manager'
                     ? 'Save Manager'
@@ -1155,7 +1281,9 @@ export default function EmployeesPage() {
             className="space-y-4"
           >
             <div>
-              <label className="block text-xs font-semibold mb-1">Full Name *</label>
+              <label className="block text-xs font-semibold mb-1">
+                Full Name *
+              </label>
               <input
                 type="text"
                 autoFocus
@@ -1170,7 +1298,9 @@ export default function EmployeesPage() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold mb-1">Hourly Wage (₹)</label>
+                <label className="block text-xs font-semibold mb-1">
+                  Hourly Wage (₹)
+                </label>
                 <input
                   type="number"
                   step="0.01"
@@ -1181,7 +1311,9 @@ export default function EmployeesPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold mb-1">Home Village</label>
+                <label className="block text-xs font-semibold mb-1">
+                  Home Village
+                </label>
                 <select
                   value={opVillageId}
                   onChange={(e) => setOpVillageId(e.target.value)}
@@ -1189,14 +1321,18 @@ export default function EmployeesPage() {
                 >
                   <option value="">Unassigned</option>
                   {villages.map((v) => (
-                    <option key={v.id} value={v.id}>{v.name}</option>
+                    <option key={v.id} value={v.id}>
+                      {v.name}
+                    </option>
                   ))}
                 </select>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold mb-1">Login Phone (optional)</label>
+                <label className="block text-xs font-semibold mb-1">
+                  Login Phone (optional)
+                </label>
                 <input
                   type="tel"
                   maxLength={10}
@@ -1240,7 +1376,9 @@ export default function EmployeesPage() {
                 disabled={createOperatorMutation.isPending}
                 className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 disabled:opacity-50"
               >
-                {createOperatorMutation.isPending ? 'Saving...' : 'Save Operator'}
+                {createOperatorMutation.isPending
+                  ? 'Saving...'
+                  : 'Save Operator'}
               </button>
             </div>
           </form>
@@ -1270,7 +1408,9 @@ export default function EmployeesPage() {
             className="space-y-4"
           >
             <div>
-              <label className="block text-xs font-semibold mb-1">Full Name *</label>
+              <label className="block text-xs font-semibold mb-1">
+                Full Name *
+              </label>
               <input
                 type="text"
                 autoFocus
@@ -1283,7 +1423,9 @@ export default function EmployeesPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">Reset Password (optional)</label>
+              <label className="block text-xs font-semibold mb-1">
+                Reset Password (optional)
+              </label>
               <input
                 type="password"
                 minLength={8}
@@ -1333,14 +1475,18 @@ export default function EmployeesPage() {
                 body: {
                   name: editOpName.trim(),
                   hourly_wage: editOpWage.trim() || '0',
-                  home_village_id: editOpVillageId ? Number(editOpVillageId) : null,
+                  home_village_id: editOpVillageId
+                    ? Number(editOpVillageId)
+                    : null,
                 },
               })
             }}
             className="space-y-4"
           >
             <div>
-              <label className="block text-xs font-semibold mb-1">Full Name *</label>
+              <label className="block text-xs font-semibold mb-1">
+                Full Name *
+              </label>
               <input
                 type="text"
                 autoFocus
@@ -1354,7 +1500,9 @@ export default function EmployeesPage() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold mb-1">Hourly Wage (₹)</label>
+                <label className="block text-xs font-semibold mb-1">
+                  Hourly Wage (₹)
+                </label>
                 <input
                   type="number"
                   step="0.01"
@@ -1365,7 +1513,9 @@ export default function EmployeesPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold mb-1">Home Village</label>
+                <label className="block text-xs font-semibold mb-1">
+                  Home Village
+                </label>
                 <select
                   value={editOpVillageId}
                   onChange={(e) => setEditOpVillageId(e.target.value)}
@@ -1373,7 +1523,9 @@ export default function EmployeesPage() {
                 >
                   <option value="">Unassigned</option>
                   {villages.map((v) => (
-                    <option key={v.id} value={v.id}>{v.name}</option>
+                    <option key={v.id} value={v.id}>
+                      {v.name}
+                    </option>
                   ))}
                 </select>
               </div>

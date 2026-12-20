@@ -1,4 +1,10 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from 'react'
 import type { User, AuthResponse, LoginRequest } from './api-types'
 import {
   ACCESS_TOKEN_KEY,
@@ -153,7 +159,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       throw {
         error: {
           code: 'BUSINESS_RULE',
-          message: 'Cannot reach the server. Please make sure the backend is running.',
+          message:
+            'Cannot reach the server. Please make sure the backend is running.',
         },
       }
     }

@@ -30,7 +30,15 @@ interface Village {
 interface StatementResponse {
   farmer: { id: number; name: string; phone: string }
   balances: Record<string, string>
-  entries: Array<{ id: number; account: string; entry_type: string; amount: string; ref_type: string; ref_id: string; created_at: string }>
+  entries: Array<{
+    id: number
+    account: string
+    entry_type: string
+    amount: string
+    ref_type: string
+    ref_id: string
+    created_at: string
+  }>
 }
 
 export default function FarmersPage() {
@@ -51,13 +59,14 @@ export default function FarmersPage() {
     queryKey: ['farmers', search],
     queryFn: () =>
       apiJson<{ count: number; results: FarmerRow[] }>(
-        `/api/v1/farmers?page_size=50${search.trim() ? `&search=${encodeURIComponent(search.trim())}` : ''}`,
+        `/api/v1/farmers?page_size=50${search.trim() ? `&search=${encodeURIComponent(search.trim())}` : ''}`
       ),
   })
 
   const { data: statement, isLoading: stmtLoading } = useQuery({
     queryKey: ['farmer-statement', statementId],
-    queryFn: () => apiJson<StatementResponse>(`/api/v1/farmers/${statementId}/statement`),
+    queryFn: () =>
+      apiJson<StatementResponse>(`/api/v1/farmers/${statementId}/statement`),
     enabled: statementId != null,
   })
 
@@ -108,15 +117,41 @@ export default function FarmersPage() {
           className="bg-white rounded-2xl border border-border p-4 grid grid-cols-1 md:grid-cols-4 gap-3 items-end shadow-soft"
         >
           <div>
-            <label htmlFor="fm-name" className="block text-xs font-medium mb-1">Full Name</label>
-            <input id="fm-name" required value={name} onChange={(e) => setName(e.target.value)} className="w-full" />
+            <label htmlFor="fm-name" className="block text-xs font-medium mb-1">
+              Full Name
+            </label>
+            <input
+              id="fm-name"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="w-full"
+            />
           </div>
           <div>
-            <label htmlFor="fm-phone" className="block text-xs font-medium mb-1">Mobile Number</label>
-            <input id="fm-phone" type="tel" required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98XXXXXXXX" className="w-full" />
+            <label
+              htmlFor="fm-phone"
+              className="block text-xs font-medium mb-1"
+            >
+              Mobile Number
+            </label>
+            <input
+              id="fm-phone"
+              type="tel"
+              required
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="98XXXXXXXX"
+              className="w-full"
+            />
           </div>
           <div>
-            <label htmlFor="fm-village" className="block text-xs font-medium mb-1">Village</label>
+            <label
+              htmlFor="fm-village"
+              className="block text-xs font-medium mb-1"
+            >
+              Village
+            </label>
             <select
               id="fm-village"
               value={villageId || String(villages[0]?.id || '')}
@@ -124,15 +159,25 @@ export default function FarmersPage() {
               className="w-full"
             >
               {villages.map((v) => (
-                <option key={v.id} value={v.id}>{v.name}</option>
+                <option key={v.id} value={v.id}>
+                  {v.name}
+                </option>
               ))}
             </select>
           </div>
           <div className="flex gap-2">
-            <button type="submit" disabled={createMutation.isPending} className="flex-1 bg-primary text-primary-foreground py-2 rounded-lg text-sm font-medium">
+            <button
+              type="submit"
+              disabled={createMutation.isPending}
+              className="flex-1 bg-primary text-primary-foreground py-2 rounded-lg text-sm font-medium"
+            >
               Save
             </button>
-            <button type="button" onClick={() => setShowNew(false)} className="px-3 py-2 border border-border rounded-lg text-sm">
+            <button
+              type="button"
+              onClick={() => setShowNew(false)}
+              className="px-3 py-2 border border-border rounded-lg text-sm"
+            >
               Cancel
             </button>
           </div>
@@ -140,7 +185,10 @@ export default function FarmersPage() {
       )}
 
       <div className="relative max-w-md">
-        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+        <Search
+          size={16}
+          className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+        />
         <input
           type="search"
           value={search}
@@ -169,8 +217,18 @@ export default function FarmersPage() {
           ) : (
             <>
               <div className="flex flex-wrap gap-4 text-sm">
-                <div>DUES Balance: <strong className="text-destructive">{formatINR(statement?.balances?.DUES)}</strong></div>
-                <div>DEPOSIT Held: <strong className="text-primary">{formatINR(statement?.balances?.DEPOSIT)}</strong></div>
+                <div>
+                  DUES Balance:{' '}
+                  <strong className="text-destructive">
+                    {formatINR(statement?.balances?.DUES)}
+                  </strong>
+                </div>
+                <div>
+                  DEPOSIT Held:{' '}
+                  <strong className="text-primary">
+                    {formatINR(statement?.balances?.DEPOSIT)}
+                  </strong>
+                </div>
               </div>
               <div className="overflow-x-auto max-h-64">
                 <table className="w-full text-xs">
@@ -186,17 +244,30 @@ export default function FarmersPage() {
                   <tbody>
                     {(statement?.entries || []).map((e) => (
                       <tr key={e.id} className="border-b border-border/40">
-                        <td className="py-1.5 pr-2">{formatIstDateTime(e.created_at)}</td>
+                        <td className="py-1.5 pr-2">
+                          {formatIstDateTime(e.created_at)}
+                        </td>
                         <td className="py-1.5 px-2">{e.account}</td>
                         <td className="py-1.5 px-2">{e.entry_type}</td>
-                        <td className="py-1.5 px-2">{e.ref_type} #{e.ref_id}</td>
-                        <td className={`py-1.5 pl-2 text-right font-semibold ${Number(e.amount) < 0 ? 'text-success' : 'text-destructive'}`}>
+                        <td className="py-1.5 px-2">
+                          {e.ref_type} #{e.ref_id}
+                        </td>
+                        <td
+                          className={`py-1.5 pl-2 text-right font-semibold ${Number(e.amount) < 0 ? 'text-success' : 'text-destructive'}`}
+                        >
                           {formatINR(e.amount)}
                         </td>
                       </tr>
                     ))}
                     {(statement?.entries || []).length === 0 && (
-                      <tr><td colSpan={5} className="py-4 text-center text-muted-foreground">No ledger entries yet.</td></tr>
+                      <tr>
+                        <td
+                          colSpan={5}
+                          className="py-4 text-center text-muted-foreground"
+                        >
+                          No ledger entries yet.
+                        </td>
+                      </tr>
                     )}
                   </tbody>
                 </table>
@@ -208,7 +279,9 @@ export default function FarmersPage() {
 
       {isLoading && <LoadingCard />}
       {error && <ErrorBanner error={error} onRetry={() => refetch()} />}
-      {!isLoading && !error && rows.length === 0 && <EmptyState title="No farmers found" />}
+      {!isLoading && !error && rows.length === 0 && (
+        <EmptyState title="No farmers found" />
+      )}
 
       {rows.length > 0 && (
         <div className="bg-white rounded-2xl border border-border overflow-x-auto shadow-soft">
@@ -224,10 +297,17 @@ export default function FarmersPage() {
             </thead>
             <tbody>
               {rows.map((f) => (
-                <tr key={f.id} className="border-b border-border/50 last:border-0">
+                <tr
+                  key={f.id}
+                  className="border-b border-border/50 last:border-0"
+                >
                   <td className="p-3 font-medium">{f.name}</td>
                   <td className="p-3 font-mono text-xs">{f.phone}</td>
-                  <td className="p-3">{typeof f.village === 'string' ? f.village : f.village?.name}</td>
+                  <td className="p-3">
+                    {typeof f.village === 'string'
+                      ? f.village
+                      : f.village?.name}
+                  </td>
                   <td className="p-3">{f.field_count ?? 0}</td>
                   <td className="p-3 text-right">
                     <button
@@ -247,4 +327,3 @@ export default function FarmersPage() {
     </div>
   )
 }
-

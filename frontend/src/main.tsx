@@ -39,7 +39,7 @@ async function initApp() {
           </BrowserRouter>
         </AuthProvider>
       </QueryClientProvider>
-    </React.StrictMode>,
+    </React.StrictMode>
   )
 }
 

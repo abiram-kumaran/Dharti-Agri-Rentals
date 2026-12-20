@@ -62,14 +62,23 @@ export default function FuelLogsPage() {
 
   const powerMachines = machines.filter((m) => m.kind !== 'IMPLEMENT')
 
-  const { data: logsResp, isLoading, error, refetch } = useQuery({
+  const {
+    data: logsResp,
+    isLoading,
+    error,
+    refetch,
+  } = useQuery({
     queryKey: ['fuel-logs'],
-    queryFn: () => apiJson<{ count: number; results: FuelLogRow[] }>('/api/v1/fuel-logs?page_size=50'),
+    queryFn: () =>
+      apiJson<{ count: number; results: FuelLogRow[] }>(
+        '/api/v1/fuel-logs?page_size=50'
+      ),
   })
 
   const { data: anomaliesResp } = useQuery({
     queryKey: ['fuel-anomalies'],
-    queryFn: () => apiJson<{ results: FuelAnomalyRow[] }>('/api/v1/reports/fuel-anomalies'),
+    queryFn: () =>
+      apiJson<{ results: FuelAnomalyRow[] }>('/api/v1/reports/fuel-anomalies'),
     enabled: canSeeAnomalies,
   })
 
@@ -115,7 +124,9 @@ export default function FuelLogsPage() {
                   type="button"
                   onClick={() => setTab('logs')}
                   className={`px-3.5 py-1 rounded-full text-xs font-semibold ${
-                    tab === 'logs' ? 'bg-primary text-primary-foreground' : 'text-foreground'
+                    tab === 'logs'
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-foreground'
                   }`}
                 >
                   All Fills ({logsResp?.count ?? logs.length})
@@ -124,7 +135,9 @@ export default function FuelLogsPage() {
                   type="button"
                   onClick={() => setTab('anomalies')}
                   className={`px-3.5 py-1 rounded-full text-xs font-semibold ${
-                    tab === 'anomalies' ? 'bg-destructive text-white' : 'text-foreground'
+                    tab === 'anomalies'
+                      ? 'bg-destructive text-white'
+                      : 'text-foreground'
                   }`}
                 >
                   Anomalies ({anomalies.length})
@@ -151,7 +164,12 @@ export default function FuelLogsPage() {
           className="bg-white rounded-2xl border border-border p-4 grid grid-cols-1 sm:grid-cols-5 gap-3 items-end shadow-soft"
         >
           <div>
-            <label htmlFor="fl-machine" className="block text-xs font-medium mb-1">Machine</label>
+            <label
+              htmlFor="fl-machine"
+              className="block text-xs font-medium mb-1"
+            >
+              Machine
+            </label>
             <select
               id="fl-machine"
               value={machineId || String(powerMachines[0]?.id || '')}
@@ -166,22 +184,68 @@ export default function FuelLogsPage() {
             </select>
           </div>
           <div>
-            <label htmlFor="fl-litres" className="block text-xs font-medium mb-1">Litres</label>
-            <input id="fl-litres" type="number" step="0.01" min="0.5" required value={litres} onChange={(e) => setLitres(e.target.value)} className="w-full" />
+            <label
+              htmlFor="fl-litres"
+              className="block text-xs font-medium mb-1"
+            >
+              Litres
+            </label>
+            <input
+              id="fl-litres"
+              type="number"
+              step="0.01"
+              min="0.5"
+              required
+              value={litres}
+              onChange={(e) => setLitres(e.target.value)}
+              className="w-full"
+            />
           </div>
           <div>
-            <label htmlFor="fl-cost" className="block text-xs font-medium mb-1">Cost (₹)</label>
-            <input id="fl-cost" type="number" step="0.01" min="1" required value={cost} onChange={(e) => setCost(e.target.value)} className="w-full" />
+            <label htmlFor="fl-cost" className="block text-xs font-medium mb-1">
+              Cost (₹)
+            </label>
+            <input
+              id="fl-cost"
+              type="number"
+              step="0.01"
+              min="1"
+              required
+              value={cost}
+              onChange={(e) => setCost(e.target.value)}
+              className="w-full"
+            />
           </div>
           <div>
-            <label htmlFor="fl-meter" className="block text-xs font-medium mb-1">Hour Meter</label>
-            <input id="fl-meter" type="number" step="0.01" placeholder="Current meter" value={meter} onChange={(e) => setMeter(e.target.value)} className="w-full" />
+            <label
+              htmlFor="fl-meter"
+              className="block text-xs font-medium mb-1"
+            >
+              Hour Meter
+            </label>
+            <input
+              id="fl-meter"
+              type="number"
+              step="0.01"
+              placeholder="Current meter"
+              value={meter}
+              onChange={(e) => setMeter(e.target.value)}
+              className="w-full"
+            />
           </div>
           <div className="flex gap-2">
-            <button type="submit" disabled={createMutation.isPending} className="flex-1 bg-primary text-primary-foreground py-2 rounded-lg text-xs font-medium">
+            <button
+              type="submit"
+              disabled={createMutation.isPending}
+              className="flex-1 bg-primary text-primary-foreground py-2 rounded-lg text-xs font-medium"
+            >
               Save
             </button>
-            <button type="button" onClick={() => setShowNew(false)} className="px-3 py-2 border border-border rounded-lg text-xs">
+            <button
+              type="button"
+              onClick={() => setShowNew(false)}
+              className="px-3 py-2 border border-border rounded-lg text-xs"
+            >
               Cancel
             </button>
           </div>
@@ -192,7 +256,9 @@ export default function FuelLogsPage() {
         <>
           {isLoading && <LoadingCard />}
           {error && <ErrorBanner error={error} onRetry={() => refetch()} />}
-          {!isLoading && !error && logs.length === 0 && <EmptyState title="No fuel fills logged yet" />}
+          {!isLoading && !error && logs.length === 0 && (
+            <EmptyState title="No fuel fills logged yet" />
+          )}
           {logs.length > 0 && (
             <div className="bg-white rounded-2xl border border-border overflow-x-auto shadow-soft">
               <table className="w-full text-sm">
@@ -209,23 +275,39 @@ export default function FuelLogsPage() {
                 </thead>
                 <tbody>
                   {logs.map((row) => (
-                    <tr key={row.id} className="border-b border-border/50 last:border-0">
+                    <tr
+                      key={row.id}
+                      className="border-b border-border/50 last:border-0"
+                    >
                       <td className="p-3 font-display text-lg text-primary">
-                        {typeof row.machine === 'string' ? row.machine : row.machine?.asset_code}
+                        {typeof row.machine === 'string'
+                          ? row.machine
+                          : row.machine?.asset_code}
                       </td>
-                      <td className="p-3 text-xs whitespace-nowrap">{formatIstDateTime(row.filled_at)}</td>
-                      <td className="p-3 text-right font-semibold">{row.litres} L</td>
+                      <td className="p-3 text-xs whitespace-nowrap">
+                        {formatIstDateTime(row.filled_at)}
+                      </td>
+                      <td className="p-3 text-right font-semibold">
+                        {row.litres} L
+                      </td>
                       <td className="p-3 text-right">{formatINR(row.cost)}</td>
-                      <td className="p-3 text-right text-xs">{row.hour_meter_at_fill} h</td>
+                      <td className="p-3 text-right text-xs">
+                        {row.hour_meter_at_fill} h
+                      </td>
                       <td className="p-3">
                         {row.job_id ? (
-                          <StatusChip status="CONFIRMED" label={`Job #${row.job_id}`} />
+                          <StatusChip
+                            status="CONFIRMED"
+                            label={`Job #${row.job_id}`}
+                          />
                         ) : (
                           <StatusChip status="DISPUTED" label="No Job" />
                         )}
                       </td>
                       <td className="p-3 text-xs text-muted-foreground">
-                        {typeof row.filled_by === 'string' ? row.filled_by : row.filled_by?.name || '—'}
+                        {typeof row.filled_by === 'string'
+                          ? row.filled_by
+                          : row.filled_by?.name || '—'}
                       </td>
                     </tr>
                   ))}
@@ -239,24 +321,41 @@ export default function FuelLogsPage() {
       {tab === 'anomalies' && canSeeAnomalies && (
         <div className="space-y-3">
           {anomalies.length === 0 && (
-            <EmptyState title="No fuel anomalies detected" subtitle="All machine consumption is within 1.5× median L/h." />
+            <EmptyState
+              title="No fuel anomalies detected"
+              subtitle="All machine consumption is within 1.5× median L/h."
+            />
           )}
           {anomalies.map((a) => (
-            <div key={a.fuel_log_id} className="bg-white rounded-2xl border border-destructive/30 p-4 flex flex-wrap items-center justify-between gap-3 shadow-soft">
+            <div
+              key={a.fuel_log_id}
+              className="bg-white rounded-2xl border border-destructive/30 p-4 flex flex-wrap items-center justify-between gap-3 shadow-soft"
+            >
               <div className="flex items-start gap-3">
-                <AlertTriangle size={18} className="text-destructive mt-0.5 flex-shrink-0" />
+                <AlertTriangle
+                  size={18}
+                  className="text-destructive mt-0.5 flex-shrink-0"
+                />
                 <div>
-                  <div className="font-display text-lg text-primary">{a.asset_code} · {a.litres} L</div>
+                  <div className="font-display text-lg text-primary">
+                    {a.asset_code} · {a.litres} L
+                  </div>
                   <div className="text-xs text-muted-foreground">
                     {formatIstDateTime(a.filled_at)}
-                    {a.hours_since_prev_fill ? ` · ${a.hours_since_prev_fill} h since previous fill` : ''}
+                    {a.hours_since_prev_fill
+                      ? ` · ${a.hours_since_prev_fill} h since previous fill`
+                      : ''}
                     {a.litres_per_hour ? ` · ${a.litres_per_hour} L/h` : ''}
                   </div>
                 </div>
               </div>
               <div className="flex flex-wrap gap-1.5">
-                {a.flag_no_job && <StatusChip status="DISPUTED" label="No Job Linked" />}
-                {a.flag_high_consumption && <StatusChip status="HIGH" label="High L/h Spike" />}
+                {a.flag_no_job && (
+                  <StatusChip status="DISPUTED" label="No Job Linked" />
+                )}
+                {a.flag_high_consumption && (
+                  <StatusChip status="HIGH" label="High L/h Spike" />
+                )}
               </div>
             </div>
           ))}
@@ -265,4 +364,3 @@ export default function FuelLogsPage() {
     </div>
   )
 }
-

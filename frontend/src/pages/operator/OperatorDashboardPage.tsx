@@ -1,6 +1,17 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Wifi, WifiOff, RefreshCw, Play, Fuel, PauseCircle, CheckCircle2, AlertTriangle, Camera, CalendarOff } from 'lucide-react'
+import {
+  Wifi,
+  WifiOff,
+  RefreshCw,
+  Play,
+  Fuel,
+  PauseCircle,
+  CheckCircle2,
+  AlertTriangle,
+  Camera,
+  CalendarOff,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/lib/auth-context'
 import { apiJson } from '@/lib/api-client'
@@ -17,20 +28,39 @@ interface OpAssignment {
     id: number
     token_no: number
     status: string
-    service?: { code: string; name: string; name_hi?: string; pricing_unit?: string }
+    service?: {
+      code: string
+      name: string
+      name_hi?: string
+      pricing_unit?: string
+    }
   }
   farmer: { name: string; phone: string; village?: string }
-  field?: { label: string; area_acres: string; entered_value?: string; entered_unit?: string }
+  field?: {
+    label: string
+    area_acres: string
+    entered_value?: string
+    entered_unit?: string
+  }
   service?: { code: string; name: string; name_hi?: string }
   machine?: { id?: number; asset_code: string; engine_hours?: string } | null
   implement?: { asset_code: string } | null
-  job?: { id: number; status: string; start_hour_meter: string; end_hour_meter: string | null; final_area_acres: string | null; recorded_area_acres: string | null } | null
+  job?: {
+    id: number
+    status: string
+    start_hour_meter: string
+    end_hour_meter: string | null
+    final_area_acres: string | null
+    recorded_area_acres: string | null
+  } | null
 }
 
 function getServiceLabel(a: OpAssignment, lang: 'hi' | 'en'): string {
   const svc = a.booking?.service || a.service
   if (!svc) return 'Service'
-  return lang === 'hi' ? svc.name_hi || svc.name || svc.code : svc.name || svc.code
+  return lang === 'hi'
+    ? svc.name_hi || svc.name || svc.code
+    : svc.name || svc.code
 }
 
 export default function OperatorDashboardPage() {
@@ -59,7 +89,10 @@ export default function OperatorDashboardPage() {
   const [cachedRows, setCachedRows] = useState<OpAssignment[]>([])
 
   const refreshQueueCount = useCallback(async () => {
-    const count = await opDb.actions.where('status').anyOf('PENDING', 'FAILED').count()
+    const count = await opDb.actions
+      .where('status')
+      .anyOf('PENDING', 'FAILED')
+      .count()
     setPendingCount(count)
   }, [])
 
@@ -67,13 +100,22 @@ export default function OperatorDashboardPage() {
     if (!navigator.onLine || syncing) return
     setSyncing(true)
     try {
-      const items = await opDb.actions.where('status').anyOf('PENDING', 'FAILED').sortBy('client_recorded_at')
+      const items = await opDb.actions
+        .where('status')
+        .anyOf('PENDING', 'FAILED')
+        .sortBy('client_recorded_at')
       let synced = 0
       for (const item of items) {
         await opDb.actions.update(item.client_uuid, { status: 'SYNCING' })
         try {
-          await apiJson(item.url, { method: 'POST', body: JSON.stringify(item.payload) })
-          await opDb.actions.update(item.client_uuid, { status: 'DONE', error: undefined })
+          await apiJson(item.url, {
+            method: 'POST',
+            body: JSON.stringify(item.payload),
+          })
+          await opDb.actions.update(item.client_uuid, {
+            status: 'DONE',
+            error: undefined,
+          })
           synced += 1
         } catch (err) {
           const msg = getErrorMessage(err)
@@ -85,7 +127,11 @@ export default function OperatorDashboardPage() {
         }
       }
       if (synced > 0) {
-        toast.success(lang === 'hi' ? `${synced} कार्य सिंक हो गए` : `Synced ${synced} queued actions`)
+        toast.success(
+          lang === 'hi'
+            ? `${synced} कार्य सिंक हो गए`
+            : `Synced ${synced} queued actions`
+        )
         void qc.invalidateQueries({ queryKey: ['op-assignments'] })
       }
     } finally {
@@ -115,10 +161,16 @@ export default function OperatorDashboardPage() {
   const { data, isLoading } = useQuery({
     queryKey: ['op-assignments'],
     queryFn: async () => {
-      const res = await apiJson<{ count: number; results: OpAssignment[] }>('/api/v1/operators/me/assignments')
+      const res = await apiJson<{ count: number; results: OpAssignment[] }>(
+        '/api/v1/operators/me/assignments'
+      )
       await opDb.assignments.clear()
       await opDb.assignments.bulkPut(
-        res.results.map((r) => ({ id: r.id, payload: r, cached_at: new Date().toISOString() })),
+        res.results.map((r) => ({
+          id: r.id,
+          payload: r,
+          cached_at: new Date().toISOString(),
+        }))
       )
       setCachedRows(res.results)
       return res
@@ -133,10 +185,14 @@ export default function OperatorDashboardPage() {
     type: QueuedAction['type'],
     url: string,
     payload: Record<string, unknown>,
-    successMsg: string,
+    successMsg: string
   ) => {
     const client_uuid = (payload.client_uuid as string) || crypto.randomUUID()
-    const body = { ...payload, client_uuid, client_recorded_at: new Date().toISOString() }
+    const body = {
+      ...payload,
+      client_uuid,
+      client_recorded_at: new Date().toISOString(),
+    }
     await opDb.actions.put({
       client_uuid,
       type,
@@ -149,7 +205,11 @@ export default function OperatorDashboardPage() {
     await refreshQueueCount()
 
     if (!navigator.onLine) {
-      toast.info(lang === 'hi' ? 'ऑफ़लाइन सहेजा गया — नेटवर्क आते ही सिंक होगा' : 'Saved offline — will sync when online')
+      toast.info(
+        lang === 'hi'
+          ? 'ऑफ़लाइन सहेजा गया — नेटवर्क आते ही सिंक होगा'
+          : 'Saved offline — will sync when online'
+      )
       return
     }
     try {
@@ -159,7 +219,10 @@ export default function OperatorDashboardPage() {
       await refreshQueueCount()
       const fresh = await qc.fetchQuery({
         queryKey: ['op-assignments'],
-        queryFn: () => apiJson<{ count: number; results: OpAssignment[] }>('/api/v1/operators/me/assignments'),
+        queryFn: () =>
+          apiJson<{ count: number; results: OpAssignment[] }>(
+            '/api/v1/operators/me/assignments'
+          ),
       })
       if (selected) {
         const updated = fresh.results.find((a) => a.id === selected.id) || null
@@ -167,7 +230,11 @@ export default function OperatorDashboardPage() {
       }
     } catch (err) {
       const msg = getErrorMessage(err)
-      await opDb.actions.update(client_uuid, { status: 'FAILED', attempts: 1, error: msg })
+      await opDb.actions.update(client_uuid, {
+        status: 'FAILED',
+        attempts: 1,
+        error: msg,
+      })
       await refreshQueueCount()
       toast.error(msg)
     }
@@ -177,8 +244,18 @@ export default function OperatorDashboardPage() {
     <div className="max-w-lg mx-auto p-4 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-white border border-border">
-          {online ? <Wifi size={14} className="text-success" /> : <WifiOff size={14} className="text-destructive" />}
-          {online ? (lang === 'hi' ? 'ऑनलाइन' : 'Online') : (lang === 'hi' ? 'ऑफ़लाइन' : 'Offline')}
+          {online ? (
+            <Wifi size={14} className="text-success" />
+          ) : (
+            <WifiOff size={14} className="text-destructive" />
+          )}
+          {online
+            ? lang === 'hi'
+              ? 'ऑनलाइन'
+              : 'Online'
+            : lang === 'hi'
+              ? 'ऑफ़लाइन'
+              : 'Offline'}
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -188,7 +265,11 @@ export default function OperatorDashboardPage() {
             className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-full bg-secondary text-secondary-foreground disabled:opacity-50"
           >
             <RefreshCw size={13} className={syncing ? 'animate-spin' : ''} />
-            {pendingCount > 0 ? `${pendingCount} ${lang === 'hi' ? 'सिंक बाकी' : 'unsynced'}` : (lang === 'hi' ? 'सिंक' : 'Sync')}
+            {pendingCount > 0
+              ? `${pendingCount} ${lang === 'hi' ? 'सिंक बाकी' : 'unsynced'}`
+              : lang === 'hi'
+                ? 'सिंक'
+                : 'Sync'}
           </button>
           <button
             type="button"
@@ -227,16 +308,23 @@ export default function OperatorDashboardPage() {
             <form
               onSubmit={(e) => {
                 e.preventDefault()
-                void apiJson(`/api/v1/operators/${user.operator_id}/unavailability`, {
-                  method: 'POST',
-                  body: JSON.stringify({
-                    start: `${leaveStart}:00+05:30`,
-                    end: `${leaveEnd}:00+05:30`,
-                    reason: leaveReason.trim(),
-                  }),
-                })
+                void apiJson(
+                  `/api/v1/operators/${user.operator_id}/unavailability`,
+                  {
+                    method: 'POST',
+                    body: JSON.stringify({
+                      start: `${leaveStart}:00+05:30`,
+                      end: `${leaveEnd}:00+05:30`,
+                      reason: leaveReason.trim(),
+                    }),
+                  }
+                )
                   .then(() => {
-                    toast.success(lang === 'hi' ? 'छुट्टी दर्ज हो गई' : 'Leave saved & schedule replanned')
+                    toast.success(
+                      lang === 'hi'
+                        ? 'छुट्टी दर्ज हो गई'
+                        : 'Leave saved & schedule replanned'
+                    )
                     setShowLeave(false)
                   })
                   .catch((err) => toast.error(getErrorMessage(err)))
@@ -246,10 +334,32 @@ export default function OperatorDashboardPage() {
               <div className="text-xs font-semibold text-foreground">
                 {lang === 'hi' ? 'अपनी छुट्टी दर्ज करें' : 'Request Own Leave'}
               </div>
-              <input type="datetime-local" required value={leaveStart} onChange={(e) => setLeaveStart(e.target.value)} className="w-full min-h-[42px] text-xs" />
-              <input type="datetime-local" required value={leaveEnd} onChange={(e) => setLeaveEnd(e.target.value)} className="w-full min-h-[42px] text-xs" />
-              <input type="text" required value={leaveReason} onChange={(e) => setLeaveReason(e.target.value)} placeholder="Reason" className="w-full min-h-[42px] text-xs" />
-              <button type="submit" className="w-full min-h-[44px] bg-primary text-primary-foreground rounded-xl text-xs font-semibold">
+              <input
+                type="datetime-local"
+                required
+                value={leaveStart}
+                onChange={(e) => setLeaveStart(e.target.value)}
+                className="w-full min-h-[42px] text-xs"
+              />
+              <input
+                type="datetime-local"
+                required
+                value={leaveEnd}
+                onChange={(e) => setLeaveEnd(e.target.value)}
+                className="w-full min-h-[42px] text-xs"
+              />
+              <input
+                type="text"
+                required
+                value={leaveReason}
+                onChange={(e) => setLeaveReason(e.target.value)}
+                placeholder="Reason"
+                className="w-full min-h-[42px] text-xs"
+              />
+              <button
+                type="submit"
+                className="w-full min-h-[44px] bg-primary text-primary-foreground rounded-xl text-xs font-semibold"
+              >
                 {lang === 'hi' ? 'छुट्टी भेजें' : 'Submit Leave'}
               </button>
             </form>
@@ -261,7 +371,9 @@ export default function OperatorDashboardPage() {
           )}
           {assignments.length === 0 && !isLoading && (
             <div className="bg-white rounded-2xl border border-border p-8 text-center text-sm text-muted-foreground">
-              {lang === 'hi' ? 'आज कोई काम तय नहीं है।' : 'No assignments scheduled.'}
+              {lang === 'hi'
+                ? 'आज कोई काम तय नहीं है।'
+                : 'No assignments scheduled.'}
             </div>
           )}
           {assignments.map((a) => (
@@ -276,14 +388,18 @@ export default function OperatorDashboardPage() {
               className="w-full text-left bg-white rounded-2xl border border-border p-4 shadow-soft hover:border-primary transition-colors space-y-2 min-h-[64px]"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-base text-foreground">{a.farmer?.name}</span>
+                <span className="font-semibold text-base text-foreground">
+                  {a.farmer?.name}
+                </span>
                 <StatusChip status={a.job?.status || a.status} />
               </div>
               <div className="text-sm text-muted-foreground">
-                {getServiceLabel(a, lang)} · {a.machine?.asset_code || '—'} {a.implement ? `+ ${a.implement.asset_code}` : ''}
+                {getServiceLabel(a, lang)} · {a.machine?.asset_code || '—'}{' '}
+                {a.implement ? `+ ${a.implement.asset_code}` : ''}
               </div>
               <div className="text-xs text-primary font-medium">
-                {formatIstDateTime(a.work_start)} · {a.field?.area_acres || '—'} ac
+                {formatIstDateTime(a.work_start)} · {a.field?.area_acres || '—'}{' '}
+                ac
               </div>
             </button>
           ))}
@@ -300,23 +416,29 @@ export default function OperatorDashboardPage() {
 
           <div className="bg-white rounded-2xl border border-border p-5 space-y-2 shadow-soft">
             <div className="flex items-center justify-between">
-              <h2 className="text-xl font-display text-primary">{selected.farmer?.name}</h2>
+              <h2 className="text-xl font-display text-primary">
+                {selected.farmer?.name}
+              </h2>
               <StatusChip status={selected.job?.status || selected.status} />
             </div>
             <p className="text-sm text-muted-foreground">
-              {getServiceLabel(selected, lang)} · {selected.machine?.asset_code} {selected.implement ? `+ ${selected.implement.asset_code}` : ''}
+              {getServiceLabel(selected, lang)} · {selected.machine?.asset_code}{' '}
+              {selected.implement ? `+ ${selected.implement.asset_code}` : ''}
             </p>
             <p className="text-xs text-foreground">
               {lang === 'hi' ? 'खेत क्षेत्रफल:' : 'Claimed area:'}{' '}
               <strong>{selected.field?.area_acres} ac</strong>
-              {selected.field?.entered_unit === 'BIGHA' ? ` (${selected.field.entered_value} bigha)` : ''}
+              {selected.field?.entered_unit === 'BIGHA'
+                ? ` (${selected.field.entered_value} bigha)`
+                : ''}
             </p>
           </div>
 
           {!selected.job && (
             <div className="bg-white rounded-2xl border border-border p-5 space-y-3 shadow-soft">
               <h3 className="font-semibold text-primary flex items-center gap-2">
-                <Play size={16} /> {lang === 'hi' ? '1. काम शुरू करें' : '1. Start Job'}
+                <Play size={16} />{' '}
+                {lang === 'hi' ? '1. काम शुरू करें' : '1. Start Job'}
               </h3>
               <label className="block text-xs font-medium">
                 {lang === 'hi' ? 'शुरुआती ऑवर मीटर' : 'Start Hour Meter'}
@@ -334,8 +456,11 @@ export default function OperatorDashboardPage() {
                   void submitAction(
                     'START',
                     '/api/v1/jobs/start',
-                    { assignment_id: selected.id, start_hour_meter: startMeter },
-                    lang === 'hi' ? 'काम शुरू हो गया' : 'Job started',
+                    {
+                      assignment_id: selected.id,
+                      start_hour_meter: startMeter,
+                    },
+                    lang === 'hi' ? 'काम शुरू हो गया' : 'Job started'
                   )
                 }
                 className="w-full min-h-[52px] bg-primary text-primary-foreground rounded-xl font-semibold text-base"
@@ -349,16 +474,36 @@ export default function OperatorDashboardPage() {
             <>
               <div className="bg-white rounded-2xl border border-border p-5 space-y-3 shadow-soft">
                 <h3 className="font-semibold text-primary flex items-center gap-2">
-                  <PauseCircle size={16} /> {lang === 'hi' ? 'रुकावट दर्ज करें (Idle)' : 'Log Idle Time'}
+                  <PauseCircle size={16} />{' '}
+                  {lang === 'hi' ? 'रुकावट दर्ज करें (Idle)' : 'Log Idle Time'}
                 </h3>
                 <div className="grid grid-cols-2 gap-2">
-                  <select value={idleReason} onChange={(e) => setIdleReason(e.target.value)} className="min-h-[48px]">
-                    <option value="STUCK_IN_SOIL">{lang === 'hi' ? 'मिट्टी में फँसा' : 'Stuck in soil'}</option>
-                    <option value="WEATHER">{lang === 'hi' ? 'बारिश / मौसम' : 'Weather'}</option>
-                    <option value="FARMER_DELAY">{lang === 'hi' ? 'किसान देरी' : 'Farmer delay'}</option>
-                    <option value="BREAKDOWN">{lang === 'hi' ? 'खराबी' : 'Breakdown'}</option>
+                  <select
+                    value={idleReason}
+                    onChange={(e) => setIdleReason(e.target.value)}
+                    className="min-h-[48px]"
+                  >
+                    <option value="STUCK_IN_SOIL">
+                      {lang === 'hi' ? 'मिट्टी में फँसा' : 'Stuck in soil'}
+                    </option>
+                    <option value="WEATHER">
+                      {lang === 'hi' ? 'बारिश / मौसम' : 'Weather'}
+                    </option>
+                    <option value="FARMER_DELAY">
+                      {lang === 'hi' ? 'किसान देरी' : 'Farmer delay'}
+                    </option>
+                    <option value="BREAKDOWN">
+                      {lang === 'hi' ? 'खराबी' : 'Breakdown'}
+                    </option>
                   </select>
-                  <input type="number" inputMode="numeric" value={idleMinutes} onChange={(e) => setIdleMinutes(e.target.value)} placeholder="min" className="min-h-[48px]" />
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    value={idleMinutes}
+                    onChange={(e) => setIdleMinutes(e.target.value)}
+                    placeholder="min"
+                    className="min-h-[48px]"
+                  />
                 </div>
                 <button
                   type="button"
@@ -367,7 +512,7 @@ export default function OperatorDashboardPage() {
                       'IDLE',
                       `/api/v1/jobs/${selected.job!.id}/idle`,
                       { reason: idleReason, minutes: Number(idleMinutes) },
-                      lang === 'hi' ? 'रुकावट दर्ज हुई' : 'Idle logged',
+                      lang === 'hi' ? 'रुकावट दर्ज हुई' : 'Idle logged'
                     )
                   }
                   className="w-full min-h-[48px] bg-secondary text-secondary-foreground rounded-xl font-semibold text-sm"
@@ -378,11 +523,26 @@ export default function OperatorDashboardPage() {
 
               <div className="bg-white rounded-2xl border border-border p-5 space-y-3 shadow-soft">
                 <h3 className="font-semibold text-primary flex items-center gap-2">
-                  <Fuel size={16} /> {lang === 'hi' ? 'डीज़ल दर्ज करें' : 'Log Diesel'}
+                  <Fuel size={16} />{' '}
+                  {lang === 'hi' ? 'डीज़ल दर्ज करें' : 'Log Diesel'}
                 </h3>
                 <div className="grid grid-cols-2 gap-2">
-                  <input type="number" inputMode="decimal" value={fuelLitres} onChange={(e) => setFuelLitres(e.target.value)} placeholder="Litres" className="min-h-[48px]" />
-                  <input type="number" inputMode="decimal" value={fuelCost} onChange={(e) => setFuelCost(e.target.value)} placeholder="Cost ₹" className="min-h-[48px]" />
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    value={fuelLitres}
+                    onChange={(e) => setFuelLitres(e.target.value)}
+                    placeholder="Litres"
+                    className="min-h-[48px]"
+                  />
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    value={fuelCost}
+                    onChange={(e) => setFuelCost(e.target.value)}
+                    placeholder="Cost ₹"
+                    className="min-h-[48px]"
+                  />
                 </div>
                 <button
                   type="button"
@@ -390,8 +550,12 @@ export default function OperatorDashboardPage() {
                     void submitAction(
                       'FUEL',
                       `/api/v1/jobs/${selected.job!.id}/fuel`,
-                      { litres: fuelLitres, cost: fuelCost, hour_meter_at_fill: startMeter },
-                      lang === 'hi' ? 'डीज़ल दर्ज हुआ' : 'Fuel logged',
+                      {
+                        litres: fuelLitres,
+                        cost: fuelCost,
+                        hour_meter_at_fill: startMeter,
+                      },
+                      lang === 'hi' ? 'डीज़ल दर्ज हुआ' : 'Fuel logged'
                     )
                   }
                   className="w-full min-h-[48px] bg-secondary text-secondary-foreground rounded-xl font-semibold text-sm"
@@ -402,21 +566,42 @@ export default function OperatorDashboardPage() {
 
               <div className="bg-white rounded-2xl border border-border p-5 space-y-3 shadow-soft">
                 <h3 className="font-semibold text-primary flex items-center gap-2">
-                  <CheckCircle2 size={16} /> {lang === 'hi' ? 'काम पूरा करें' : 'Finish Job'}
+                  <CheckCircle2 size={16} />{' '}
+                  {lang === 'hi' ? 'काम पूरा करें' : 'Finish Job'}
                 </h3>
-                <input type="number" inputMode="decimal" value={endMeter} onChange={(e) => setEndMeter(e.target.value)} placeholder="End Hour Meter" className="w-full min-h-[48px]" />
-                <input type="number" inputMode="decimal" value={area} onChange={(e) => setArea(e.target.value)} placeholder="Recorded Area (acres)" className="w-full min-h-[48px]" />
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  value={endMeter}
+                  onChange={(e) => setEndMeter(e.target.value)}
+                  placeholder="End Hour Meter"
+                  className="w-full min-h-[48px]"
+                />
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  value={area}
+                  onChange={(e) => setArea(e.target.value)}
+                  placeholder="Recorded Area (acres)"
+                  className="w-full min-h-[48px]"
+                />
                 <label className="flex items-center gap-2 border border-dashed border-primary/50 rounded-xl px-3 py-3 text-xs cursor-pointer bg-background">
                   <Camera size={16} className="text-primary flex-shrink-0" />
                   <span className="truncate">
-                    {finishPhoto ? finishPhoto.name : (lang === 'hi' ? 'खेत की फोटो लें (वैकल्पिक)' : 'Capture field photo (optional)')}
+                    {finishPhoto
+                      ? finishPhoto.name
+                      : lang === 'hi'
+                        ? 'खेत की फोटो लें (वैकल्पिक)'
+                        : 'Capture field photo (optional)'}
                   </span>
                   <input
                     type="file"
                     accept="image/jpeg,image/png"
                     capture="environment"
                     className="hidden"
-                    onChange={(e) => setFinishPhoto(e.target.files?.[0] || null)}
+                    onChange={(e) =>
+                      setFinishPhoto(e.target.files?.[0] || null)
+                    }
                   />
                 </label>
                 <button
@@ -429,15 +614,29 @@ export default function OperatorDashboardPage() {
                       fd.append('area_method', 'OPERATOR_ESTIMATE')
                       fd.append('ended_at', new Date().toISOString())
                       fd.append('finish_photo', finishPhoto)
-                      void apiJson(`/api/v1/jobs/${selected.job!.id}/finish`, { method: 'POST', body: fd })
+                      void apiJson(`/api/v1/jobs/${selected.job!.id}/finish`, {
+                        method: 'POST',
+                        body: fd,
+                      })
                         .then(async () => {
                           setFinishPhoto(null)
-                          toast.success(lang === 'hi' ? 'फोटो सहित काम पूरा हुआ' : 'Finished with photo')
+                          toast.success(
+                            lang === 'hi'
+                              ? 'फोटो सहित काम पूरा हुआ'
+                              : 'Finished with photo'
+                          )
                           const fresh = await qc.fetchQuery({
                             queryKey: ['op-assignments'],
-                            queryFn: () => apiJson<{ count: number; results: OpAssignment[] }>('/api/v1/operators/me/assignments'),
+                            queryFn: () =>
+                              apiJson<{
+                                count: number
+                                results: OpAssignment[]
+                              }>('/api/v1/operators/me/assignments'),
                           })
-                          setSelected(fresh.results.find((a) => a.id === selected.id) || null)
+                          setSelected(
+                            fresh.results.find((a) => a.id === selected.id) ||
+                              null
+                          )
                         })
                         .catch((err) => toast.error(getErrorMessage(err)))
                       return
@@ -451,7 +650,9 @@ export default function OperatorDashboardPage() {
                         area_method: 'OPERATOR_ESTIMATE',
                         ended_at: new Date().toISOString(),
                       },
-                      lang === 'hi' ? 'काम पूरा हुआ — पुष्टि बाकी' : 'Job finished — awaiting confirm',
+                      lang === 'hi'
+                        ? 'काम पूरा हुआ — पुष्टि बाकी'
+                        : 'Job finished — awaiting confirm'
                     )
                   }}
                   className="w-full min-h-[52px] bg-primary text-primary-foreground rounded-xl font-semibold"
@@ -463,14 +664,21 @@ export default function OperatorDashboardPage() {
               {selected.machine?.id && (
                 <div className="bg-white rounded-2xl border border-destructive/30 p-4 space-y-2 shadow-soft">
                   <div className="text-xs font-semibold text-destructive flex items-center gap-1.5">
-                    <AlertTriangle size={14} /> {lang === 'hi' ? 'मशीन खराब? तुरंत मैकेनिक को बताएं' : 'Machine Breakdown? Alert Mechanic'}
+                    <AlertTriangle size={14} />{' '}
+                    {lang === 'hi'
+                      ? 'मशीन खराब? तुरंत मैकेनिक को बताएं'
+                      : 'Machine Breakdown? Alert Mechanic'}
                   </div>
                   <div className="flex gap-2">
                     <input
                       type="text"
                       value={bdDesc}
                       onChange={(e) => setBdDesc(e.target.value)}
-                      placeholder={lang === 'hi' ? 'समस्या लिखें (जैसे बेल्ट टूट गई)' : 'Issue description'}
+                      placeholder={
+                        lang === 'hi'
+                          ? 'समस्या लिखें (जैसे बेल्ट टूट गई)'
+                          : 'Issue description'
+                      }
                       className="flex-1 min-h-[44px] text-xs"
                     />
                     <button
@@ -487,8 +695,14 @@ export default function OperatorDashboardPage() {
                         })
                           .then(() => {
                             setBdDesc('')
-                            toast.success(lang === 'hi' ? 'मैकेनिक को अलर्ट भेजा गया!' : 'Mechanic alerted immediately!')
-                            void qc.invalidateQueries({ queryKey: ['op-assignments'] })
+                            toast.success(
+                              lang === 'hi'
+                                ? 'मैकेनिक को अलर्ट भेजा गया!'
+                                : 'Mechanic alerted immediately!'
+                            )
+                            void qc.invalidateQueries({
+                              queryKey: ['op-assignments'],
+                            })
                           })
                           .catch((err) => toast.error(getErrorMessage(err)))
                       }}
@@ -505,7 +719,9 @@ export default function OperatorDashboardPage() {
           {selected.job?.status === 'AWAITING_CONFIRMATION' && (
             <div className="bg-white rounded-2xl border border-border p-5 space-y-3 shadow-soft">
               <h3 className="font-semibold text-primary">
-                {lang === 'hi' ? 'किसान पुष्टि (Confirm / Dispute)' : 'Farmer Confirmation'}
+                {lang === 'hi'
+                  ? 'किसान पुष्टि (Confirm / Dispute)'
+                  : 'Farmer Confirmation'}
               </h3>
               <p className="text-sm text-foreground">
                 {lang === 'hi' ? 'दर्ज क्षेत्रफल:' : 'Recorded area:'}{' '}
@@ -519,7 +735,9 @@ export default function OperatorDashboardPage() {
                       'CONFIRM',
                       `/api/v1/jobs/${selected.job!.id}/confirm`,
                       { method: 'ON_SCREEN' },
-                      lang === 'hi' ? 'बिल बन गया!' : 'Confirmed & invoice generated!',
+                      lang === 'hi'
+                        ? 'बिल बन गया!'
+                        : 'Confirmed & invoice generated!'
                     )
                   }
                   className="flex-1 min-h-[52px] bg-success text-white rounded-xl font-semibold"
@@ -529,8 +747,17 @@ export default function OperatorDashboardPage() {
                 <button
                   type="button"
                   onClick={() =>
-                    void apiJson(`/api/v1/jobs/${selected.job!.id}/request-otp`, { method: 'POST', body: JSON.stringify({}) })
-                      .then(() => toast.success(lang === 'hi' ? 'OTP हिंदी संदेश में भेजा गया' : 'OTP queued in Hindi outbox'))
+                    void apiJson(
+                      `/api/v1/jobs/${selected.job!.id}/request-otp`,
+                      { method: 'POST', body: JSON.stringify({}) }
+                    )
+                      .then(() =>
+                        toast.success(
+                          lang === 'hi'
+                            ? 'OTP हिंदी संदेश में भेजा गया'
+                            : 'OTP queued in Hindi outbox'
+                        )
+                      )
                       .catch((e) => toast.error(getErrorMessage(e)))
                   }
                   className="px-4 min-h-[52px] bg-secondary text-secondary-foreground rounded-xl font-semibold text-sm"
@@ -539,7 +766,13 @@ export default function OperatorDashboardPage() {
                 </button>
               </div>
               <div className="flex gap-2">
-                <input type="text" value={otp} onChange={(e) => setOtp(e.target.value)} placeholder="OTP code" className="flex-1 min-h-[44px]" />
+                <input
+                  type="text"
+                  value={otp}
+                  onChange={(e) => setOtp(e.target.value)}
+                  placeholder="OTP code"
+                  className="flex-1 min-h-[44px]"
+                />
                 <button
                   type="button"
                   onClick={() =>
@@ -547,7 +780,7 @@ export default function OperatorDashboardPage() {
                       'CONFIRM',
                       `/api/v1/jobs/${selected.job!.id}/confirm`,
                       { method: 'OTP', otp: otp.trim() },
-                      lang === 'hi' ? 'OTP से पुष्टि हुई!' : 'Confirmed via OTP!',
+                      lang === 'hi' ? 'OTP से पुष्टि हुई!' : 'Confirmed via OTP!'
                     )
                   }
                   className="px-4 bg-primary text-primary-foreground rounded-xl text-sm font-medium"
@@ -556,7 +789,17 @@ export default function OperatorDashboardPage() {
                 </button>
               </div>
               <div className="pt-2 border-t border-border space-y-2">
-                <input type="text" value={disputeNote} onChange={(e) => setDisputeNote(e.target.value)} placeholder={lang === 'hi' ? 'आपत्ति कारण (कम से कम 10 अक्षर)' : 'Dispute reason (min 10 chars)'} className="w-full min-h-[44px]" />
+                <input
+                  type="text"
+                  value={disputeNote}
+                  onChange={(e) => setDisputeNote(e.target.value)}
+                  placeholder={
+                    lang === 'hi'
+                      ? 'आपत्ति कारण (कम से कम 10 अक्षर)'
+                      : 'Dispute reason (min 10 chars)'
+                  }
+                  className="w-full min-h-[44px]"
+                />
                 <button
                   type="button"
                   onClick={() =>
@@ -564,12 +807,13 @@ export default function OperatorDashboardPage() {
                       'DISPUTE',
                       `/api/v1/jobs/${selected.job!.id}/dispute`,
                       { reason: disputeNote.trim() },
-                      lang === 'hi' ? 'आपत्ति दर्ज हुई' : 'Dispute flagged',
+                      lang === 'hi' ? 'आपत्ति दर्ज हुई' : 'Dispute flagged'
                     )
                   }
                   className="w-full min-h-[44px] border border-destructive text-destructive rounded-xl font-medium inline-flex items-center justify-center gap-1.5"
                 >
-                  <AlertTriangle size={15} /> {lang === 'hi' ? 'आपत्ति दर्ज करें' : 'Flag Dispute'}
+                  <AlertTriangle size={15} />{' '}
+                  {lang === 'hi' ? 'आपत्ति दर्ज करें' : 'Flag Dispute'}
                 </button>
               </div>
             </div>
@@ -579,4 +823,3 @@ export default function OperatorDashboardPage() {
     </div>
   )
 }
-

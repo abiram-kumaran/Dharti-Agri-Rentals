@@ -42,7 +42,7 @@ export default function JobsPage() {
     queryKey: ['jobs', status],
     queryFn: () =>
       apiJson<{ count: number; results: JobRow[] }>(
-        `/api/v1/jobs?page_size=50${status ? `&status=${status}` : ''}`,
+        `/api/v1/jobs?page_size=50${status ? `&status=${status}` : ''}`
       ),
   })
 
@@ -75,7 +75,14 @@ export default function JobsPage() {
       />
 
       <div className="flex flex-wrap gap-2">
-        {['', 'DISPUTED', 'AWAITING_CONFIRMATION', 'STARTED', 'CONFIRMED', 'BILLED'].map((st) => (
+        {[
+          '',
+          'DISPUTED',
+          'AWAITING_CONFIRMATION',
+          'STARTED',
+          'CONFIRMED',
+          'BILLED',
+        ].map((st) => (
           <button
             key={st || 'all'}
             type="button"
@@ -100,21 +107,50 @@ export default function JobsPage() {
           className="bg-secondary/60 border border-primary/30 rounded-2xl p-4 grid grid-cols-1 md:grid-cols-4 gap-3 items-end"
         >
           <div className="md:col-span-4 text-sm font-semibold text-primary">
-            Resolve Job #{resolveTarget.id} · Claimed: {resolveTarget.claimed_area_acres} ac | Recorded: {resolveTarget.recorded_area_acres} ac
+            Resolve Job #{resolveTarget.id} · Claimed:{' '}
+            {resolveTarget.claimed_area_acres} ac | Recorded:{' '}
+            {resolveTarget.recorded_area_acres} ac
           </div>
           <div>
-            <label className="block text-xs font-medium mb-1">Final Area (acres)</label>
-            <input type="number" step="0.01" min="0.01" required value={finalArea} onChange={(e) => setFinalArea(e.target.value)} className="w-full" />
+            <label className="block text-xs font-medium mb-1">
+              Final Area (acres)
+            </label>
+            <input
+              type="number"
+              step="0.01"
+              min="0.01"
+              required
+              value={finalArea}
+              onChange={(e) => setFinalArea(e.target.value)}
+              className="w-full"
+            />
           </div>
           <div className="md:col-span-2">
-            <label className="block text-xs font-medium mb-1">Resolution Note (min 10 chars)</label>
-            <input type="text" required minLength={10} value={note} onChange={(e) => setNote(e.target.value)} className="w-full" />
+            <label className="block text-xs font-medium mb-1">
+              Resolution Note (min 10 chars)
+            </label>
+            <input
+              type="text"
+              required
+              minLength={10}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              className="w-full"
+            />
           </div>
           <div className="flex gap-2">
-            <button type="submit" disabled={resolveMutation.isPending} className="flex-1 bg-primary text-primary-foreground py-2 rounded-lg text-xs font-medium">
+            <button
+              type="submit"
+              disabled={resolveMutation.isPending}
+              className="flex-1 bg-primary text-primary-foreground py-2 rounded-lg text-xs font-medium"
+            >
               Resolve
             </button>
-            <button type="button" onClick={() => setResolveTarget(null)} className="px-3 py-2 bg-white border border-border rounded-lg text-xs">
+            <button
+              type="button"
+              onClick={() => setResolveTarget(null)}
+              className="px-3 py-2 bg-white border border-border rounded-lg text-xs"
+            >
               Cancel
             </button>
           </div>
@@ -123,7 +159,9 @@ export default function JobsPage() {
 
       {isLoading && <LoadingCard />}
       {error && <ErrorBanner error={error} onRetry={() => refetch()} />}
-      {!isLoading && !error && rows.length === 0 && <EmptyState title="No jobs in this view" />}
+      {!isLoading && !error && rows.length === 0 && (
+        <EmptyState title="No jobs in this view" />
+      )}
 
       {rows.length > 0 && (
         <div className="bg-white rounded-2xl border border-border overflow-x-auto shadow-soft">
@@ -142,25 +180,38 @@ export default function JobsPage() {
             </thead>
             <tbody>
               {rows.map((j) => (
-                <tr key={j.id} className="border-b border-border/50 last:border-0">
+                <tr
+                  key={j.id}
+                  className="border-b border-border/50 last:border-0"
+                >
                   <td className="p-3 font-semibold text-primary">#{j.id}</td>
                   <td className="p-3">{j.farmer?.name || '—'}</td>
                   <td className="p-3 text-xs">
-                    {typeof j.machine === 'string' ? j.machine : j.machine?.asset_code || '—'} /{' '}
-                    {typeof j.operator === 'string' ? j.operator : j.operator?.name || '—'}
+                    {typeof j.machine === 'string'
+                      ? j.machine
+                      : j.machine?.asset_code || '—'}{' '}
+                    /{' '}
+                    {typeof j.operator === 'string'
+                      ? j.operator
+                      : j.operator?.name || '—'}
                   </td>
                   <td className="p-3 text-xs">
-                    {j.claimed_area_acres ?? '—'} / {j.recorded_area_acres ?? '—'} /{' '}
+                    {j.claimed_area_acres ?? '—'} /{' '}
+                    {j.recorded_area_acres ?? '—'} /{' '}
                     <strong>{j.final_area_acres ?? '—'}</strong> ac
                   </td>
                   <td className="p-3 text-xs">
                     {j.start_hour_meter ?? '—'} → {j.end_hour_meter ?? '—'}
                   </td>
-                  <td className="p-3 text-xs whitespace-nowrap">{formatIstDateTime(j.started_at)}</td>
+                  <td className="p-3 text-xs whitespace-nowrap">
+                    {formatIstDateTime(j.started_at)}
+                  </td>
                   <td className="p-3">
                     <div className="flex flex-wrap gap-1">
                       <StatusChip status={j.status} />
-                      {j.discrepancy_flag && <StatusChip status="DISPUTED" label="Flag" />}
+                      {j.discrepancy_flag && (
+                        <StatusChip status="DISPUTED" label="Flag" />
+                      )}
                     </div>
                   </td>
                   <td className="p-3 text-right">
@@ -169,7 +220,9 @@ export default function JobsPage() {
                         type="button"
                         onClick={() => {
                           setResolveTarget(j)
-                          setFinalArea(j.recorded_area_acres || j.claimed_area_acres || '')
+                          setFinalArea(
+                            j.recorded_area_acres || j.claimed_area_acres || ''
+                          )
                         }}
                         className="px-3 py-1 rounded-lg bg-primary text-primary-foreground text-xs font-medium"
                       >
@@ -186,4 +239,3 @@ export default function JobsPage() {
     </div>
   )
 }
-

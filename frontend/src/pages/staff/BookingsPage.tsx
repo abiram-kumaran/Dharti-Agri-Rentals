@@ -42,7 +42,7 @@ export default function BookingsPage() {
     queryKey: ['bookings', status],
     queryFn: () =>
       apiJson<{ count: number; results: BookingRow[] }>(
-        `/api/v1/bookings?page_size=50${status ? `&status=${status}` : ''}`,
+        `/api/v1/bookings?page_size=50${status ? `&status=${status}` : ''}`
       ),
   })
 
@@ -50,7 +50,9 @@ export default function BookingsPage() {
     mutationFn: (id: number) =>
       apiJson(`/api/v1/bookings/${id}/cancel`, {
         method: 'POST',
-        body: JSON.stringify({ reason: 'Cancelled by staff from bookings console' }),
+        body: JSON.stringify({
+          reason: 'Cancelled by staff from bookings console',
+        }),
       }),
     onSuccess: () => {
       toast.success('Booking cancelled')
@@ -61,7 +63,15 @@ export default function BookingsPage() {
   })
 
   const priorityMutation = useMutation({
-    mutationFn: ({ id, tier, why }: { id: number; tier: number; why: string }) =>
+    mutationFn: ({
+      id,
+      tier,
+      why,
+    }: {
+      id: number
+      tier: number
+      why: string
+    }) =>
       apiJson(`/api/v1/bookings/${id}/priority`, {
         method: 'POST',
         body: JSON.stringify({ to_tier: tier, reason: why }),
@@ -94,7 +104,14 @@ export default function BookingsPage() {
       />
 
       <div className="flex flex-wrap gap-2">
-        {['', 'CONFIRMED', 'WAITLISTED', 'REQUESTED', 'COMPLETED', 'CANCELLED'].map((st) => (
+        {[
+          '',
+          'CONFIRMED',
+          'WAITLISTED',
+          'REQUESTED',
+          'COMPLETED',
+          'CANCELLED',
+        ].map((st) => (
           <button
             key={st || 'all'}
             type="button"
@@ -123,7 +140,8 @@ export default function BookingsPage() {
           className="bg-secondary/60 border border-primary/30 rounded-2xl p-4 space-y-3"
         >
           <div className="text-sm font-semibold text-primary">
-            Priority Override for Token #{priorityTarget.token_no} ({priorityTarget.farmer.name})
+            Priority Override for Token #{priorityTarget.token_no} (
+            {priorityTarget.farmer.name})
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
             <select
@@ -187,19 +205,38 @@ export default function BookingsPage() {
             </thead>
             <tbody>
               {rows.map((b) => (
-                <tr key={b.token_no} className="border-b border-border/50 last:border-0">
-                  <td className="p-3 font-display font-bold text-primary">#{b.token_no}</td>
+                <tr
+                  key={b.token_no}
+                  className="border-b border-border/50 last:border-0"
+                >
+                  <td className="p-3 font-display font-bold text-primary">
+                    #{b.token_no}
+                  </td>
                   <td className="p-3">
                     <div className="font-medium">{b.farmer?.name}</div>
-                    <div className="text-xs text-muted-foreground">{b.farmer?.phone}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {b.farmer?.phone}
+                    </div>
                   </td>
-                  <td className="p-3">{b.service_type?.name || b.service_type?.code}</td>
-                  <td className="p-3 text-xs whitespace-nowrap">{formatIstDateTime(b.window_start)}</td>
-                  <td className="p-3 text-xs">{b.est_acres || '—'} ac / {b.est_hours || '—'} h</td>
-                  <td className="p-3 text-xs font-semibold">T{b.priority_tier}</td>
-                  <td className="p-3"><StatusChip status={b.status} /></td>
+                  <td className="p-3">
+                    {b.service_type?.name || b.service_type?.code}
+                  </td>
+                  <td className="p-3 text-xs whitespace-nowrap">
+                    {formatIstDateTime(b.window_start)}
+                  </td>
+                  <td className="p-3 text-xs">
+                    {b.est_acres || '—'} ac / {b.est_hours || '—'} h
+                  </td>
+                  <td className="p-3 text-xs font-semibold">
+                    T{b.priority_tier}
+                  </td>
+                  <td className="p-3">
+                    <StatusChip status={b.status} />
+                  </td>
                   <td className="p-3 text-right whitespace-nowrap">
-                    {['REQUESTED', 'WAITLISTED', 'CONFIRMED'].includes(b.status) && (
+                    {['REQUESTED', 'WAITLISTED', 'CONFIRMED'].includes(
+                      b.status
+                    ) && (
                       <div className="inline-flex gap-1.5">
                         <button
                           type="button"
@@ -232,4 +269,3 @@ export default function BookingsPage() {
     </div>
   )
 }
-

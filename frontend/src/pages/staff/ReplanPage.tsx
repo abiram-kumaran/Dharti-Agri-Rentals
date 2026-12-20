@@ -28,7 +28,12 @@ interface Proposal {
     village: string
     service_name: string
     before: { start: string; end: string; machine_code: string | null }
-    after: { action: string; start: string | null; end: string | null; machine_code?: string }
+    after: {
+      action: string
+      start: string | null
+      end: string | null
+      machine_code?: string
+    }
   }>
 }
 
@@ -49,7 +54,8 @@ export default function ReplanPage() {
   })
   const proposals = useQuery({
     queryKey: ['replan-proposals'],
-    queryFn: () => apiJson<{ results: Proposal[] }>('/api/v1/planning/replan/proposals'),
+    queryFn: () =>
+      apiJson<{ results: Proposal[] }>('/api/v1/planning/replan/proposals'),
   })
 
   const propose = useMutation({
@@ -65,21 +71,29 @@ export default function ReplanPage() {
         }),
       }),
     onSuccess: (p) => {
-      toast.success(`Dry-run proposal #${p.id} created (${p.summary.affected_count} affected). Nothing changed yet.`)
+      toast.success(
+        `Dry-run proposal #${p.id} created (${p.summary.affected_count} affected). Nothing changed yet.`
+      )
       void qc.invalidateQueries({ queryKey: ['replan-proposals'] })
     },
-    onError: () => toast.error('Could not create proposal. Select a village and reason.'),
+    onError: () =>
+      toast.error('Could not create proposal. Select a village and reason.'),
   })
 
   const apply = useMutation({
     mutationFn: (id: number) =>
-      apiJson<Proposal>(`/api/v1/planning/replan/proposals/${id}/apply`, { method: 'POST' }),
+      apiJson<Proposal>(`/api/v1/planning/replan/proposals/${id}/apply`, {
+        method: 'POST',
+      }),
     onSuccess: (p) => {
-      toast.success(`Applied proposal #${p.id} and queued Hindi reschedule notices.`)
+      toast.success(
+        `Applied proposal #${p.id} and queued Hindi reschedule notices.`
+      )
       void qc.invalidateQueries({ queryKey: ['replan-proposals'] })
       void qc.invalidateQueries({ queryKey: ['schedule'] })
     },
-    onError: () => toast.error('Proposal could not be applied (it may be stale).'),
+    onError: () =>
+      toast.error('Proposal could not be applied (it may be stale).'),
   })
 
   return (
@@ -90,13 +104,16 @@ export default function ReplanPage() {
           Rain-out &amp; Breakdown <span className="italic">Re-plan</span>
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Generates a dry-run diff first. Existing assignments stay untouched until you confirm Apply.
+          Generates a dry-run diff first. Existing assignments stay untouched
+          until you confirm Apply.
         </p>
       </div>
 
       <div className="bg-white rounded-2xl border shadow-sm p-5 grid gap-3 md:grid-cols-4 items-end">
         <div>
-          <label className="block text-xs font-medium text-muted-foreground mb-1">Village</label>
+          <label className="block text-xs font-medium text-muted-foreground mb-1">
+            Village
+          </label>
           <select
             value={villageId}
             onChange={(e) => setVillageId(e.target.value)}
@@ -104,12 +121,16 @@ export default function ReplanPage() {
           >
             <option value="">Choose village</option>
             {villages.data?.map((v) => (
-              <option key={v.id} value={v.id}>{v.name}</option>
+              <option key={v.id} value={v.id}>
+                {v.name}
+              </option>
             ))}
           </select>
         </div>
         <div>
-          <label className="block text-xs font-medium text-muted-foreground mb-1">Date</label>
+          <label className="block text-xs font-medium text-muted-foreground mb-1">
+            Date
+          </label>
           <input
             type="date"
             value={date}
@@ -118,7 +139,9 @@ export default function ReplanPage() {
           />
         </div>
         <div>
-          <label className="block text-xs font-medium text-muted-foreground mb-1">Reason</label>
+          <label className="block text-xs font-medium text-muted-foreground mb-1">
+            Reason
+          </label>
           <input
             value={reason}
             onChange={(e) => setReason(e.target.value)}
@@ -138,12 +161,18 @@ export default function ReplanPage() {
 
       <div className="space-y-4">
         {proposals.data?.results.map((p) => (
-          <div key={p.id} className="bg-white rounded-2xl border shadow-sm overflow-hidden">
+          <div
+            key={p.id}
+            className="bg-white rounded-2xl border shadow-sm overflow-hidden"
+          >
             <div className="px-5 py-3 border-b flex flex-wrap items-center justify-between gap-2">
               <div className="text-sm font-medium text-primary">
-                Proposal #{p.id} · {p.disruption.disruption_type} · {p.disruption.reason}
+                Proposal #{p.id} · {p.disruption.disruption_type} ·{' '}
+                {p.disruption.reason}
                 <span className="ml-2 text-xs text-muted-foreground">
-                  ({p.summary.affected_count} affected · {p.summary.rescheduled_count} rescheduled · {p.summary.waitlisted_count} waitlisted)
+                  ({p.summary.affected_count} affected ·{' '}
+                  {p.summary.rescheduled_count} rescheduled ·{' '}
+                  {p.summary.waitlisted_count} waitlisted)
                 </span>
               </div>
               {p.status === 'PROPOSED' ? (
@@ -156,7 +185,9 @@ export default function ReplanPage() {
                   <CheckCircle2 size={14} /> Confirm &amp; Apply
                 </button>
               ) : (
-                <span className="text-xs rounded-full bg-muted px-2.5 py-0.5 font-medium">{p.status}</span>
+                <span className="text-xs rounded-full bg-muted px-2.5 py-0.5 font-medium">
+                  {p.status}
+                </span>
               )}
             </div>
             {p.diff.length > 0 && (
@@ -173,9 +204,16 @@ export default function ReplanPage() {
                   <tbody className="divide-y">
                     {p.diff.map((row) => (
                       <tr key={row.token_no}>
-                        <td className="px-4 py-2 font-medium">#{row.token_no}</td>
-                        <td className="px-4 py-2">{row.first_name} ({row.village})</td>
-                        <td className="px-4 py-2">{row.before.machine_code || '—'} · {row.before.start.slice(0, 16)}</td>
+                        <td className="px-4 py-2 font-medium">
+                          #{row.token_no}
+                        </td>
+                        <td className="px-4 py-2">
+                          {row.first_name} ({row.village})
+                        </td>
+                        <td className="px-4 py-2">
+                          {row.before.machine_code || '—'} ·{' '}
+                          {row.before.start.slice(0, 16)}
+                        </td>
                         <td className="px-4 py-2">
                           {row.after.action === 'RESCHEDULE'
                             ? `${row.after.machine_code || '—'} · ${row.after.start?.slice(0, 16)}`
@@ -193,4 +231,3 @@ export default function ReplanPage() {
     </div>
   )
 }
-

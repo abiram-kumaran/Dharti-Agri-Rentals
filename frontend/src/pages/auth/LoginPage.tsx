@@ -32,7 +32,12 @@ function roleHome(role: UserRole): string {
 }
 
 function isSafeNext(next: string | null, role: UserRole): string | null {
-  if (!next || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/login')) {
+  if (
+    !next ||
+    !next.startsWith('/') ||
+    next.startsWith('//') ||
+    next.startsWith('/login')
+  ) {
     return null
   }
   const isStaff = role === 'OWNER' || role === 'MANAGER' || role === 'MECHANIC'
@@ -41,7 +46,9 @@ function isSafeNext(next: string | null, role: UserRole): string | null {
   if (
     role === 'MECHANIC' &&
     next.startsWith('/app') &&
-    !['/app/maintenance', '/app/fleet', '/app/fuel', '/app/tools'].some((p) => next.startsWith(p))
+    !['/app/maintenance', '/app/fleet', '/app/fuel', '/app/tools'].some((p) =>
+      next.startsWith(p)
+    )
   ) {
     return null
   }
@@ -52,10 +59,12 @@ function isSafeNext(next: string | null, role: UserRole): string | null {
 export default function LoginPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const { login, isAuthenticated, user, sessionExpired, clearSessionExpired } = useAuth()
+  const { login, isAuthenticated, user, sessionExpired, clearSessionExpired } =
+    useAuth()
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const expiredParam = searchParams.get('reason') === 'expired' || sessionExpired
+  const expiredParam =
+    searchParams.get('reason') === 'expired' || sessionExpired
   const nextParam = searchParams.get('next')
 
   const {
@@ -85,7 +94,8 @@ export default function LoginPage() {
       setIsSubmitting(true)
       const loggedIn = await login(data)
       toast.success(`Welcome, ${loggedIn.name}`)
-      const target = isSafeNext(nextParam, loggedIn.role) || roleHome(loggedIn.role)
+      const target =
+        isSafeNext(nextParam, loggedIn.role) || roleHome(loggedIn.role)
       navigate(target, { replace: true })
     } catch (error) {
       const message = getErrorMessage(error)
@@ -108,7 +118,9 @@ export default function LoginPage() {
         <div className="bg-white rounded-2xl shadow-md p-6 sm:p-8">
           <div className="text-center mb-6">
             <h1 className="text-4xl font-display text-primary mb-1">Dharti</h1>
-            <p className="text-sm text-muted-foreground">Agri Rentals · धरती कृषि किराया</p>
+            <p className="text-sm text-muted-foreground">
+              Agri Rentals · धरती कृषि किराया
+            </p>
           </div>
 
           {expiredParam && (
@@ -120,9 +132,16 @@ export default function LoginPage() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+          <form
+            onSubmit={handleSubmit(onSubmit)}
+            noValidate
+            className="space-y-4"
+          >
             <div>
-              <label htmlFor="phone" className="block text-sm font-medium mb-1.5">
+              <label
+                htmlFor="phone"
+                className="block text-sm font-medium mb-1.5"
+              >
                 Phone Number
               </label>
               <input
@@ -145,7 +164,10 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <label htmlFor="password" className="block text-sm font-medium mb-1.5">
+              <label
+                htmlFor="password"
+                className="block text-sm font-medium mb-1.5"
+              >
                 Password
               </label>
               <input
@@ -197,7 +219,8 @@ export default function LoginPage() {
             <h3 className="text-xs font-semibold text-muted-foreground mb-3">
               <span className="uppercase tracking-wide">Demo Credentials</span>{' '}
               <span className="font-normal">
-                (click to fill · password: <code className="font-mono text-primary">demo1234</code>)
+                (click to fill · password:{' '}
+                <code className="font-mono text-primary">demo1234</code>)
               </span>
             </h3>
             <div className="grid grid-cols-2 gap-2">
@@ -208,9 +231,15 @@ export default function LoginPage() {
                   onClick={() => fillDemo(acc.phone)}
                   className="text-left border border-border rounded-lg p-2.5 hover:bg-secondary/60 transition-colors"
                 >
-                  <div className="text-xs font-semibold text-foreground">{acc.role}</div>
-                  <div className="text-xs font-mono text-primary">{acc.phone}</div>
-                  <div className="text-[11px] text-muted-foreground">{acc.note}</div>
+                  <div className="text-xs font-semibold text-foreground">
+                    {acc.role}
+                  </div>
+                  <div className="text-xs font-mono text-primary">
+                    {acc.phone}
+                  </div>
+                  <div className="text-[11px] text-muted-foreground">
+                    {acc.note}
+                  </div>
                 </button>
               ))}
             </div>

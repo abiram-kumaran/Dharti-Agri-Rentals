@@ -1,7 +1,14 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
-import { PhoneCall, MessageCircle, Mic, Plus, ArrowRight, X } from 'lucide-react'
+import {
+  PhoneCall,
+  MessageCircle,
+  Mic,
+  Plus,
+  ArrowRight,
+  X,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { apiJson } from '@/lib/api-client'
 import { getErrorMessage } from '@/lib/error-mapper'
@@ -45,7 +52,7 @@ export default function IntakePage() {
     queryKey: ['intake', statusFilter],
     queryFn: () =>
       apiJson<{ count: number; results: IntakeItem[] }>(
-        `/api/v1/intake${statusFilter ? `?status=${statusFilter}` : ''}`,
+        `/api/v1/intake${statusFilter ? `?status=${statusFilter}` : ''}`
       ),
     refetchInterval: 10000,
   })
@@ -54,7 +61,11 @@ export default function IntakePage() {
     mutationFn: () =>
       apiJson<IntakeItem>('/api/v1/intake', {
         method: 'POST',
-        body: JSON.stringify({ channel, phone: phone.trim(), note: note.trim() }),
+        body: JSON.stringify({
+          channel,
+          phone: phone.trim(),
+          note: note.trim(),
+        }),
       }),
     onSuccess: () => {
       toast.success('Intake item logged')
@@ -68,7 +79,10 @@ export default function IntakePage() {
 
   const closeMutation = useMutation({
     mutationFn: (id: number) =>
-      apiJson(`/api/v1/intake/${id}/close`, { method: 'POST', body: JSON.stringify({}) }),
+      apiJson(`/api/v1/intake/${id}/close`, {
+        method: 'POST',
+        body: JSON.stringify({}),
+      }),
     onSuccess: () => {
       toast.success('Intake item closed')
       void qc.invalidateQueries({ queryKey: ['intake'] })
@@ -103,7 +117,12 @@ export default function IntakePage() {
           className="bg-white rounded-2xl border border-border p-5 grid grid-cols-1 md:grid-cols-4 gap-3 items-end shadow-soft"
         >
           <div>
-            <label htmlFor="intake-channel" className="block text-xs font-medium mb-1">Channel</label>
+            <label
+              htmlFor="intake-channel"
+              className="block text-xs font-medium mb-1"
+            >
+              Channel
+            </label>
             <select
               id="intake-channel"
               value={channel}
@@ -117,7 +136,12 @@ export default function IntakePage() {
             </select>
           </div>
           <div>
-            <label htmlFor="intake-phone" className="block text-xs font-medium mb-1">Farmer Phone</label>
+            <label
+              htmlFor="intake-phone"
+              className="block text-xs font-medium mb-1"
+            >
+              Farmer Phone
+            </label>
             <input
               id="intake-phone"
               type="tel"
@@ -129,7 +153,12 @@ export default function IntakePage() {
             />
           </div>
           <div>
-            <label htmlFor="intake-note" className="block text-xs font-medium mb-1">Note</label>
+            <label
+              htmlFor="intake-note"
+              className="block text-xs font-medium mb-1"
+            >
+              Note
+            </label>
             <input
               id="intake-note"
               type="text"
@@ -178,7 +207,10 @@ export default function IntakePage() {
       {isLoading && <LoadingCard />}
       {error && <ErrorBanner error={error} onRetry={() => refetch()} />}
       {!isLoading && !error && items.length === 0 && (
-        <EmptyState title="No intake items" subtitle="All enquiries for this filter have been handled." />
+        <EmptyState
+          title="No intake items"
+          subtitle="All enquiries for this filter have been handled."
+        />
       )}
 
       <div className="space-y-3">
@@ -195,11 +227,17 @@ export default function IntakePage() {
                 </div>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold text-foreground">{item.phone}</span>
+                    <span className="font-semibold text-foreground">
+                      {item.phone}
+                    </span>
                     <StatusChip status={item.status} />
-                    <span className="text-xs text-muted-foreground">{item.channel.replace(/_/g, ' ')}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {item.channel.replace(/_/g, ' ')}
+                    </span>
                   </div>
-                  <p className="text-sm text-foreground/90 mt-1">{item.note || 'No note recorded.'}</p>
+                  <p className="text-sm text-foreground/90 mt-1">
+                    {item.note || 'No note recorded.'}
+                  </p>
                   <p className="text-xs text-muted-foreground mt-1">
                     {formatIstDateTime(item.received_at)}
                     {item.audio_ref ? ` · Audio: ${item.audio_ref}` : ''}
@@ -212,7 +250,7 @@ export default function IntakePage() {
                     type="button"
                     onClick={() =>
                       navigate(
-                        `/app/bookings/new?phone=${encodeURIComponent(item.phone)}&intake_id=${item.id}`,
+                        `/app/bookings/new?phone=${encodeURIComponent(item.phone)}&intake_id=${item.id}`
                       )
                     }
                     className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:opacity-90"
@@ -236,4 +274,3 @@ export default function IntakePage() {
     </div>
   )
 }
-

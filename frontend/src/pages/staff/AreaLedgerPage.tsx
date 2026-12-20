@@ -39,7 +39,11 @@ interface AreaJobRow {
   area_dispute: boolean
   discrepancy_flag: boolean
   dispute_note: string
-  gps_track_summary: { points?: number; path_length_m?: number; implement_width_m?: number } | null
+  gps_track_summary: {
+    points?: number
+    path_length_m?: number
+    implement_width_m?: number
+  } | null
 }
 
 interface OverviewResp {
@@ -74,7 +78,8 @@ function ToleranceBar({
   flagged: boolean
 }) {
   const maxVal = Math.max(claimed, high, measured, 1) * 1.15
-  const pct = (v: number) => `${Math.max(0, Math.min(100, (v / maxVal) * 100))}%`
+  const pct = (v: number) =>
+    `${Math.max(0, Math.min(100, (v / maxVal) * 100))}%`
   const bandLeft = (low / maxVal) * 100
   const bandWidth = Math.max(4, ((high - low) / maxVal) * 100)
 
@@ -100,8 +105,16 @@ function ToleranceBar({
         />
       </div>
       <div className="flex justify-between text-[10px] text-muted-foreground">
-        <span>Band {low.toFixed(2)}–{high.toFixed(2)} ac</span>
-        <span className={flagged ? 'text-red-700 font-semibold' : 'text-emerald-700 font-medium'}>
+        <span>
+          Band {low.toFixed(2)}–{high.toFixed(2)} ac
+        </span>
+        <span
+          className={
+            flagged
+              ? 'text-red-700 font-semibold'
+              : 'text-emerald-700 font-medium'
+          }
+        >
           {flagged ? 'Out of band' : 'OK'}
         </span>
       </div>
@@ -117,9 +130,13 @@ export default function AreaLedgerPage() {
   // Interactive simulator state
   const [simVillageId, setSimVillageId] = useState('')
   const [simClaimedVal, setSimClaimedVal] = useState('12')
-  const [simClaimedUnit, setSimClaimedUnit] = useState<'BIGHA' | 'ACRE' | 'HECTARE'>('BIGHA')
+  const [simClaimedUnit, setSimClaimedUnit] = useState<
+    'BIGHA' | 'ACRE' | 'HECTARE'
+  >('BIGHA')
   const [simMeasured, setSimMeasured] = useState('4.10')
-  const [simSource, setSimSource] = useState<'gps' | 'manual' | 'estimate'>('gps')
+  const [simSource, setSimSource] = useState<'gps' | 'manual' | 'estimate'>(
+    'gps'
+  )
 
   // Resolve modal state
   const [resolveTarget, setResolveTarget] = useState<AreaJobRow | null>(null)
@@ -147,10 +164,12 @@ export default function AreaLedgerPage() {
             final_area_acres: finalArea.trim(),
             reason: resolveReason.trim(),
           }),
-        },
+        }
       ),
     onSuccess: (res) => {
-      const invText = res?.invoice?.invoice_no ? ` · Invoice ${res.invoice.invoice_no}` : ''
+      const invText = res?.invoice?.invoice_no
+        ? ` · Invoice ${res.invoice.invoice_no}`
+        : ''
       toast.success(`Dispute resolved & billed${invText}`)
       setResolveTarget(null)
       setFinalArea('')
@@ -170,10 +189,13 @@ export default function AreaLedgerPage() {
 
   const summary = overview.data?.summary
   const tolPct = Number(summary?.tolerance_pct || 10)
-  const allRows = useMemo(() => overview.data?.results || [], [overview.data?.results])
+  const allRows = useMemo(
+    () => overview.data?.results || [],
+    [overview.data?.results]
+  )
   const disputeRows = useMemo(
     () => allRows.filter((j) => j.area_dispute || j.discrepancy_flag),
-    [allRows],
+    [allRows]
   )
   const visibleRows = tab === 'disputes' ? disputeRows : allRows
 
@@ -193,7 +215,8 @@ export default function AreaLedgerPage() {
       ? ((simMeasuredAcres - simClaimedAcres) / simClaimedAcres) * 100
       : 0
   const simAbsPct = Math.abs(simDiffPct)
-  const simFlagged = simClaimedAcres > 0 && simMeasuredAcres > 0 && simAbsPct > tolPct
+  const simFlagged =
+    simClaimedAcres > 0 && simMeasuredAcres > 0 && simAbsPct > tolPct
   const simBandLow = simMeasuredAcres * (1 - tolPct / 100)
   const simBandHigh = simMeasuredAcres * (1 + tolPct / 100)
 
@@ -209,13 +232,16 @@ export default function AreaLedgerPage() {
               onClick={() => setShowSim((v) => !v)}
               className="inline-flex items-center gap-1.5 rounded-full border border-primary bg-white px-3.5 py-1.5 text-xs font-semibold text-primary hover:bg-secondary/60"
             >
-              <Calculator size={14} /> {showSim ? 'Hide Simulator' : 'Try Tolerance Simulator'}
+              <Calculator size={14} />{' '}
+              {showSim ? 'Hide Simulator' : 'Try Tolerance Simulator'}
             </button>
             <div className="inline-flex rounded-full bg-white border border-border p-1 shadow-sm">
-              {([
-                ['disputes', `Disputes (${disputeRows.length})`],
-                ['all', `All Tracked (${allRows.length})`],
-              ] as const).map(([key, label]) => (
+              {(
+                [
+                  ['disputes', `Disputes (${disputeRows.length})`],
+                  ['all', `All Tracked (${allRows.length})`],
+                ] as const
+              ).map(([key, label]) => (
                 <button
                   key={key}
                   type="button"
@@ -241,26 +267,36 @@ export default function AreaLedgerPage() {
           <div className="font-display text-3xl text-red-700 mt-1">
             {summary?.pending_disputes ?? 0}
           </div>
-          <div className="text-[11px] text-muted-foreground mt-0.5">Bills held in draft</div>
+          <div className="text-[11px] text-muted-foreground mt-0.5">
+            Bills held in draft
+          </div>
         </div>
         <div className="bg-white rounded-2xl border border-border p-4 shadow-soft">
           <div className="text-xs text-muted-foreground">Within Tolerance</div>
           <div className="font-display text-3xl text-emerald-700 mt-1">
             {summary?.within_tolerance ?? 0}
           </div>
-          <div className="text-[11px] text-muted-foreground mt-0.5">Auto-cleared for billing</div>
+          <div className="text-[11px] text-muted-foreground mt-0.5">
+            Auto-cleared for billing
+          </div>
         </div>
         <div className="bg-white rounded-2xl border border-border p-4 shadow-soft">
           <div className="text-xs text-muted-foreground">Tolerance Rule</div>
-          <div className="font-display text-3xl text-primary mt-1">±{tolPct}%</div>
-          <div className="text-[11px] text-muted-foreground mt-0.5">Configurable in Settings</div>
+          <div className="font-display text-3xl text-primary mt-1">
+            ±{tolPct}%
+          </div>
+          <div className="text-[11px] text-muted-foreground mt-0.5">
+            Configurable in Settings
+          </div>
         </div>
         <div className="bg-white rounded-2xl border border-border p-4 shadow-soft">
           <div className="text-xs text-muted-foreground">Recent Variance</div>
           <div className="font-display text-3xl text-primary mt-1">
             {summary?.recent_variance_acres ?? '0.00'} ac
           </div>
-          <div className="text-[11px] text-muted-foreground mt-0.5">Across {summary?.total_tracked ?? 0} jobs</div>
+          <div className="text-[11px] text-muted-foreground mt-0.5">
+            Across {summary?.total_tracked ?? 0} jobs
+          </div>
         </div>
       </div>
 
@@ -277,7 +313,9 @@ export default function AreaLedgerPage() {
                   Interactive Tolerance Check Simulator
                 </h2>
                 <p className="text-xs text-muted-foreground">
-                  Demonstrates per-village bigha conversion and why GPS measurements show an honest ±{tolPct}% band — never false precision.
+                  Demonstrates per-village bigha conversion and why GPS
+                  measurements show an honest ±{tolPct}% band — never false
+                  precision.
                 </p>
               </div>
             </div>
@@ -288,14 +326,22 @@ export default function AreaLedgerPage() {
                   : 'bg-emerald-50 border-emerald-200 text-emerald-700'
               }`}
             >
-              {simFlagged ? <AlertTriangle size={13} /> : <CheckCircle2 size={13} />}
-              {simFlagged ? 'Hold Bill in Draft (Dispute)' : 'Auto-Bill Measured Area'}
+              {simFlagged ? (
+                <AlertTriangle size={13} />
+              ) : (
+                <CheckCircle2 size={13} />
+              )}
+              {simFlagged
+                ? 'Hold Bill in Draft (Dispute)'
+                : 'Auto-Bill Measured Area'}
             </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
             <div>
-              <label className="block text-xs font-medium mb-1">Village (bigha factor)</label>
+              <label className="block text-xs font-medium mb-1">
+                Village (bigha factor)
+              </label>
               <select
                 value={simVillageId}
                 onChange={(e) => setSimVillageId(e.target.value)}
@@ -310,7 +356,9 @@ export default function AreaLedgerPage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1">Farmer Claimed</label>
+              <label className="block text-xs font-medium mb-1">
+                Farmer Claimed
+              </label>
               <div className="flex gap-1.5">
                 <input
                   type="number"
@@ -322,7 +370,11 @@ export default function AreaLedgerPage() {
                 />
                 <select
                   value={simClaimedUnit}
-                  onChange={(e) => setSimClaimedUnit(e.target.value as 'BIGHA' | 'ACRE' | 'HECTARE')}
+                  onChange={(e) =>
+                    setSimClaimedUnit(
+                      e.target.value as 'BIGHA' | 'ACRE' | 'HECTARE'
+                    )
+                  }
                   className="flex-1"
                 >
                   <option value="BIGHA">Bigha</option>
@@ -332,7 +384,9 @@ export default function AreaLedgerPage() {
               </div>
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1">Measured (acres)</label>
+              <label className="block text-xs font-medium mb-1">
+                Measured (acres)
+              </label>
               <input
                 type="number"
                 step="0.01"
@@ -346,7 +400,9 @@ export default function AreaLedgerPage() {
               <label className="block text-xs font-medium mb-1">Source</label>
               <select
                 value={simSource}
-                onChange={(e) => setSimSource(e.target.value as 'gps' | 'manual' | 'estimate')}
+                onChange={(e) =>
+                  setSimSource(e.target.value as 'gps' | 'manual' | 'estimate')
+                }
                 className="w-full"
               >
                 <option value="gps">GPS Walk (approx)</option>
@@ -356,11 +412,16 @@ export default function AreaLedgerPage() {
             </div>
             <div className="rounded-xl bg-muted/40 border border-border px-3 py-2 text-xs space-y-0.5">
               <div>
-                Claimed: <strong className="text-foreground">{simClaimedAcres.toFixed(2)} ac</strong>
+                Claimed:{' '}
+                <strong className="text-foreground">
+                  {simClaimedAcres.toFixed(2)} ac
+                </strong>
               </div>
               <div>
                 Diff:{' '}
-                <strong className={simFlagged ? 'text-red-700' : 'text-emerald-700'}>
+                <strong
+                  className={simFlagged ? 'text-red-700' : 'text-emerald-700'}
+                >
                   {simDiffPct >= 0 ? '+' : ''}
                   {simDiffPct.toFixed(1)}%
                 </strong>
@@ -384,7 +445,10 @@ export default function AreaLedgerPage() {
 
       {overview.isLoading && <LoadingCard label="Loading area ledger..." />}
       {overview.error && (
-        <ErrorBanner error={overview.error} onRetry={() => void overview.refetch()} />
+        <ErrorBanner
+          error={overview.error}
+          onRetry={() => void overview.refetch()}
+        />
       )}
 
       {/* Main ledger table */}
@@ -393,7 +457,9 @@ export default function AreaLedgerPage() {
           <div className="flex items-center gap-2">
             <Ruler size={18} className="text-primary" />
             <h2 className="font-semibold text-primary">
-              {tab === 'disputes' ? 'Disputes & Flagged Variances' : 'All Tracked Area Jobs'}
+              {tab === 'disputes'
+                ? 'Disputes & Flagged Variances'
+                : 'All Tracked Area Jobs'}
             </h2>
           </div>
           <span className="text-xs text-muted-foreground">
@@ -425,7 +491,9 @@ export default function AreaLedgerPage() {
                 return (
                   <tr
                     key={j.id}
-                    className={isPendingDispute ? 'bg-red-50/45' : 'hover:bg-muted/20'}
+                    className={
+                      isPendingDispute ? 'bg-red-50/45' : 'hover:bg-muted/20'
+                    }
                   >
                     <td className="p-3.5">
                       <div className="font-semibold text-foreground">
@@ -435,12 +503,17 @@ export default function AreaLedgerPage() {
                         </span>
                       </div>
                       <div className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
-                        {j.farmer.name} · <MapPin size={11} /> {j.field.village || '—'}
+                        {j.farmer.name} · <MapPin size={11} />{' '}
+                        {j.field.village || '—'}
                       </div>
-                      <div className="text-[11px] text-muted-foreground">{j.service.name}</div>
+                      <div className="text-[11px] text-muted-foreground">
+                        {j.service.name}
+                      </div>
                     </td>
                     <td className="p-3.5 whitespace-nowrap">
-                      <div className="font-semibold">{j.claimed_area_acres ?? '—'} ac</div>
+                      <div className="font-semibold">
+                        {j.claimed_area_acres ?? '—'} ac
+                      </div>
                       {j.claimed_area_value && j.claimed_unit && (
                         <div className="text-[11px] text-muted-foreground">
                           {j.claimed_area_value} {j.claimed_unit}
@@ -492,7 +565,8 @@ export default function AreaLedgerPage() {
                       </span>
                       {j.gps_track_summary?.points && (
                         <div className="text-[10px] text-muted-foreground mt-0.5">
-                          {j.gps_track_summary.points} pts · {j.gps_track_summary.path_length_m}m
+                          {j.gps_track_summary.points} pts ·{' '}
+                          {j.gps_track_summary.path_length_m}m
                         </div>
                       )}
                     </td>
@@ -502,7 +576,11 @@ export default function AreaLedgerPage() {
                           type="button"
                           onClick={() => {
                             setResolveTarget(j)
-                            setFinalArea(j.measured_effective_acres || j.claimed_area_acres || '')
+                            setFinalArea(
+                              j.measured_effective_acres ||
+                                j.claimed_area_acres ||
+                                ''
+                            )
                             setResolveReason('')
                             setResolveError(null)
                           }}
@@ -521,7 +599,10 @@ export default function AreaLedgerPage() {
               })}
               {!overview.isLoading && visibleRows.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="p-8 text-center text-muted-foreground">
+                  <td
+                    colSpan={7}
+                    className="p-8 text-center text-muted-foreground"
+                  >
                     No area records found for this filter.
                   </td>
                 </tr>
@@ -549,7 +630,8 @@ export default function AreaLedgerPage() {
                   Resolve Area Dispute — Job #{resolveTarget.id}
                 </h3>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  {resolveTarget.farmer.name} · Claimed {resolveTarget.claimed_area_acres} ac vs Measured{' '}
+                  {resolveTarget.farmer.name} · Claimed{' '}
+                  {resolveTarget.claimed_area_acres} ac vs Measured{' '}
                   {resolveTarget.measured_effective_acres} ac
                 </p>
               </div>
@@ -586,7 +668,9 @@ export default function AreaLedgerPage() {
                   {resolveTarget.claimed_area_acres && (
                     <button
                       type="button"
-                      onClick={() => setFinalArea(resolveTarget.claimed_area_acres!)}
+                      onClick={() =>
+                        setFinalArea(resolveTarget.claimed_area_acres!)
+                      }
                       className="text-[11px] rounded-full border border-border px-2.5 py-0.5 hover:bg-muted"
                     >
                       Use claimed ({resolveTarget.claimed_area_acres} ac)
@@ -595,7 +679,9 @@ export default function AreaLedgerPage() {
                   {resolveTarget.measured_effective_acres && (
                     <button
                       type="button"
-                      onClick={() => setFinalArea(resolveTarget.measured_effective_acres!)}
+                      onClick={() =>
+                        setFinalArea(resolveTarget.measured_effective_acres!)
+                      }
                       className="text-[11px] rounded-full border border-border px-2.5 py-0.5 hover:bg-muted"
                     >
                       Use measured ({resolveTarget.measured_effective_acres} ac)
@@ -635,10 +721,15 @@ export default function AreaLedgerPage() {
                 </button>
                 <button
                   type="submit"
-                  disabled={resolveMutation.isPending || resolveReason.trim().length < 10}
+                  disabled={
+                    resolveMutation.isPending ||
+                    resolveReason.trim().length < 10
+                  }
                   className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 disabled:opacity-50"
                 >
-                  {resolveMutation.isPending ? 'Posting Invoice...' : 'Resolve & Post Invoice'}
+                  {resolveMutation.isPending
+                    ? 'Posting Invoice...'
+                    : 'Resolve & Post Invoice'}
                 </button>
               </div>
             </form>

@@ -71,14 +71,17 @@ export default function SchedulePage() {
     queryKey: ['schedule', date, resource],
     queryFn: () =>
       apiJson<ScheduleResponse>(
-        `/api/v1/schedule?from=${encodeURIComponent(fromIso)}&to=${encodeURIComponent(toIso)}&resource=${resource}`,
+        `/api/v1/schedule?from=${encodeURIComponent(fromIso)}&to=${encodeURIComponent(toIso)}&resource=${resource}`
       ),
     refetchInterval: 10000,
   })
 
   const rerunMutation = useMutation({
     mutationFn: () =>
-      apiJson('/api/v1/scheduling/rerun', { method: 'POST', body: JSON.stringify({}) }),
+      apiJson('/api/v1/scheduling/rerun', {
+        method: 'POST',
+        body: JSON.stringify({}),
+      }),
     onSuccess: () => {
       toast.success('Allocator rerun complete')
       void qc.invalidateQueries({ queryKey: ['schedule'] })
@@ -107,7 +110,10 @@ export default function SchedulePage() {
   })
 
   // Group assignments by selected resource (machine or operator)
-  const grouped = new Map<string, { label: string; items: ScheduleAssignment[] }>()
+  const grouped = new Map<
+    string,
+    { label: string; items: ScheduleAssignment[] }
+  >()
   for (const a of data?.assignments || []) {
     const key =
       resource === 'machine'
@@ -117,7 +123,9 @@ export default function SchedulePage() {
     existing.items.push(a)
     grouped.set(key, existing)
   }
-  const rows = Array.from(grouped.values()).sort((a, b) => a.label.localeCompare(b.label))
+  const rows = Array.from(grouped.values()).sort((a, b) =>
+    a.label.localeCompare(b.label)
+  )
   const leaves = data?.unavailability || []
 
   return (
@@ -141,7 +149,9 @@ export default function SchedulePage() {
                   type="button"
                   onClick={() => setResource(r)}
                   className={`px-3 py-1 rounded-full text-xs font-semibold capitalize ${
-                    resource === r ? 'bg-primary text-primary-foreground' : 'text-foreground'
+                    resource === r
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-foreground'
                   }`}
                 >
                   {r}s
@@ -171,12 +181,20 @@ export default function SchedulePage() {
       {leaves.length > 0 && (
         <section className="bg-warning/15 border border-warning rounded-2xl p-4 space-y-2">
           <div className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-            <CalendarOff size={15} /> Operator Leave / Unavailability ({leaves.length})
+            <CalendarOff size={15} /> Operator Leave / Unavailability (
+            {leaves.length})
           </div>
           <div className="flex flex-wrap gap-2">
             {leaves.map((lv) => (
-              <div key={lv.id} className="bg-white rounded-xl border border-warning/40 px-3 py-2 text-xs">
-                <strong>{lv.operator?.name || lv.operator_name || `Operator #${lv.operator_id}`}</strong>
+              <div
+                key={lv.id}
+                className="bg-white rounded-xl border border-warning/40 px-3 py-2 text-xs"
+              >
+                <strong>
+                  {lv.operator?.name ||
+                    lv.operator_name ||
+                    `Operator #${lv.operator_id}`}
+                </strong>
                 {' · '}
                 {lv.reason}
                 <div className="text-muted-foreground">
@@ -204,7 +222,9 @@ export default function SchedulePage() {
             className="bg-white rounded-2xl border border-border p-4 shadow-soft"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <div className="font-display text-xl text-primary">{row.label}</div>
+              <div className="font-display text-xl text-primary">
+                {row.label}
+              </div>
               <span className="text-xs text-muted-foreground">
                 {row.items.length} assignment{row.items.length === 1 ? '' : 's'}
               </span>
@@ -230,7 +250,8 @@ export default function SchedulePage() {
                     {a.operator ? ` · ${a.operator.name}` : ''}
                   </div>
                   <div className="opacity-80">
-                    {formatIstDateTime(a.work_start)} → {formatIstDateTime(a.work_end)}
+                    {formatIstDateTime(a.work_start)} →{' '}
+                    {formatIstDateTime(a.work_end)}
                   </div>
                 </div>
               ))}

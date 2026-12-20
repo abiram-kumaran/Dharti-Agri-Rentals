@@ -32,21 +32,51 @@ export function normalizeApiError(status: number, body: unknown): ApiError {
     return body as ApiError
   }
   if (status === 401) {
-    return { error: { code: 'UNAUTHENTICATED', message: 'Your session has expired. Please log in again.' } }
+    return {
+      error: {
+        code: 'UNAUTHENTICATED',
+        message: 'Your session has expired. Please log in again.',
+      },
+    }
   }
   if (status === 403) {
-    return { error: { code: 'FORBIDDEN', message: 'You do not have permission to perform this action.' } }
+    return {
+      error: {
+        code: 'FORBIDDEN',
+        message: 'You do not have permission to perform this action.',
+      },
+    }
   }
   if (status === 404) {
-    return { error: { code: 'NOT_FOUND', message: 'Requested resource was not found.' } }
+    return {
+      error: {
+        code: 'NOT_FOUND',
+        message: 'Requested resource was not found.',
+      },
+    }
   }
   if (status === 429) {
-    return { error: { code: 'VALIDATION_ERROR', message: 'Too many requests. Please wait a moment and try again.' } }
+    return {
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Too many requests. Please wait a moment and try again.',
+      },
+    }
   }
   if (status >= 500) {
-    return { error: { code: 'BUSINESS_RULE', message: 'Server is temporarily unavailable. Please try again.' } }
+    return {
+      error: {
+        code: 'BUSINESS_RULE',
+        message: 'Server is temporarily unavailable. Please try again.',
+      },
+    }
   }
-  return { error: { code: 'BUSINESS_RULE', message: 'Request failed. Please try again.' } }
+  return {
+    error: {
+      code: 'BUSINESS_RULE',
+      message: 'Request failed. Please try again.',
+    },
+  }
 }
 
 let refreshPromise: Promise<string | null> | null = null
@@ -85,7 +115,7 @@ export async function refreshAccessToken(): Promise<string | null> {
 export async function authenticatedFetch(
   url: string,
   options: RequestInit = {},
-  retry = true,
+  retry = true
 ): Promise<Response> {
   const token = getAccessToken()
   const headers = new Headers(options.headers)
@@ -141,7 +171,10 @@ export async function authenticatedFetch(
   return response
 }
 
-export async function apiJson<T>(url: string, options: RequestInit = {}): Promise<T> {
+export async function apiJson<T>(
+  url: string,
+  options: RequestInit = {}
+): Promise<T> {
   let response: Response
   try {
     response = await authenticatedFetch(url, options)
@@ -149,7 +182,8 @@ export async function apiJson<T>(url: string, options: RequestInit = {}): Promis
     throw {
       error: {
         code: 'BUSINESS_RULE',
-        message: 'Cannot reach server. Please check your connection and try again.',
+        message:
+          'Cannot reach server. Please check your connection and try again.',
       },
     } satisfies ApiError
   }

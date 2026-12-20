@@ -58,7 +58,8 @@ const SETTING_GROUPS: GroupMeta[] = [
   {
     id: 'scheduling',
     title: 'Scheduling & Workday',
-    subtitle: 'Operating hours, buffer padding, travel speed, and follow-up windows.',
+    subtitle:
+      'Operating hours, buffer padding, travel speed, and follow-up windows.',
     icon: CalendarClock,
     keys: [
       'WORKDAY_START',
@@ -73,7 +74,8 @@ const SETTING_GROUPS: GroupMeta[] = [
   {
     id: 'jobs',
     title: 'Jobs, Metering & Tolerance',
-    subtitle: 'Hour-meter guardrails, billing rounding, OTP validity, and area checks.',
+    subtitle:
+      'Hour-meter guardrails, billing rounding, OTP validity, and area checks.',
     icon: Sliders,
     keys: [
       'MAX_JOB_HOURS',
@@ -88,14 +90,16 @@ const SETTING_GROUPS: GroupMeta[] = [
   {
     id: 'billing',
     title: 'Billing & Reminders',
-    subtitle: 'Invoice due terms, reminder schedule levels, and money rounding mode.',
+    subtitle:
+      'Invoice due terms, reminder schedule levels, and money rounding mode.',
     icon: Receipt,
     keys: ['INVOICE_DUE_DAYS', 'REMINDER_DAYS', 'ROUNDING'],
   },
   {
     id: 'tools',
     title: 'Small Tools & Deposits',
-    subtitle: 'Daily rental rate, deposit hold, late fees, and unpaid dues limit.',
+    subtitle:
+      'Daily rental rate, deposit hold, late fees, and unpaid dues limit.',
     icon: Coins,
     keys: [
       'TOOL_DEPOSIT',
@@ -115,7 +119,8 @@ const SETTING_GROUPS: GroupMeta[] = [
   {
     id: 'seasons',
     title: 'Dashboard Seasons',
-    subtitle: 'Default crop season start dates (MM-DD) for dashboard summaries.',
+    subtitle:
+      'Default crop season start dates (MM-DD) for dashboard summaries.',
     icon: SunMedium,
     keys: ['DASHBOARD_SEASON_START'],
   },
@@ -149,7 +154,8 @@ function humanizeKey(key: string): string {
     .toLowerCase()
     .split('_')
     .map((part) => {
-      if (['pct', 'otp', 'gps', 'ttl', 'kmph', 'min'].includes(part)) return part.toUpperCase()
+      if (['pct', 'otp', 'gps', 'ttl', 'kmph', 'min'].includes(part))
+        return part.toUpperCase()
       return part.charAt(0).toUpperCase() + part.slice(1)
     })
     .join(' ')
@@ -170,10 +176,14 @@ function SettingEditor({
 }) {
   const [draft, setDraft] = useState<unknown>(setting.value)
   const [rawJsonError, setRawJsonError] = useState<string | null>(null)
-  const [rawText, setRawText] = useState<string>(() => JSON.stringify(setting.value))
+  const [rawText, setRawText] = useState<string>(() =>
+    JSON.stringify(setting.value)
+  )
 
   // Sync draft when server value changes after save/refetch
-  const [lastSavedJson, setLastSavedJson] = useState(() => JSON.stringify(setting.value))
+  const [lastSavedJson, setLastSavedJson] = useState(() =>
+    JSON.stringify(setting.value)
+  )
   const currentServerJson = JSON.stringify(setting.value)
   if (currentServerJson !== lastSavedJson) {
     setLastSavedJson(currentServerJson)
@@ -216,7 +226,9 @@ function SettingEditor({
           className="h-9 rounded-lg border border-border bg-white px-3 text-sm font-medium text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
         >
           <option value="ROUND_HALF_UP">ROUND_HALF_UP (Standard)</option>
-          <option value="ROUND_HALF_EVEN">ROUND_HALF_EVEN (Banker&apos;s)</option>
+          <option value="ROUND_HALF_EVEN">
+            ROUND_HALF_EVEN (Banker&apos;s)
+          </option>
           <option value="ROUND_DOWN">ROUND_DOWN (Truncate)</option>
         </select>
       )
@@ -276,7 +288,10 @@ function SettingEditor({
                 value={val}
                 onChange={(e) => {
                   const next = [...draft]
-                  next[idx] = e.target.value === '' ? 0 : Math.max(0, Number(e.target.value))
+                  next[idx] =
+                    e.target.value === ''
+                      ? 0
+                      : Math.max(0, Number(e.target.value))
                   setDraft(next)
                 }}
                 className="h-9 w-16 bg-white px-2 text-sm font-semibold text-foreground text-center focus:outline-none"
@@ -293,7 +308,9 @@ function SettingEditor({
       draft &&
       typeof draft === 'object' &&
       !Array.isArray(draft) &&
-      Object.values(draft as Record<string, unknown>).every((v) => typeof v === 'string')
+      Object.values(draft as Record<string, unknown>).every(
+        (v) => typeof v === 'string'
+      )
     ) {
       const obj = draft as Record<string, string>
       return (
@@ -349,7 +366,9 @@ function SettingEditor({
           }}
           className="h-9 w-64 rounded-lg border border-border bg-white px-3 font-mono text-xs text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
         />
-        {rawJsonError && <span className="text-[11px] text-red-600">{rawJsonError}</span>}
+        {rawJsonError && (
+          <span className="text-[11px] text-red-600">{rawJsonError}</span>
+        )}
       </div>
     )
   }
@@ -362,7 +381,9 @@ function SettingEditor({
     >
       <div className="space-y-0.5 min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-semibold text-foreground">{humanizeKey(setting.key)}</span>
+          <span className="text-sm font-semibold text-foreground">
+            {humanizeKey(setting.key)}
+          </span>
           <code className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
             {setting.key}
           </code>
@@ -372,7 +393,9 @@ function SettingEditor({
             </span>
           )}
         </div>
-        <p className="text-xs text-muted-foreground leading-relaxed">{setting.description}</p>
+        <p className="text-xs text-muted-foreground leading-relaxed">
+          {setting.description}
+        </p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2 md:justify-end flex-shrink-0">
@@ -383,8 +406,13 @@ function SettingEditor({
               type="button"
               disabled={isSaving || Boolean(rawJsonError) || draft === ''}
               onClick={() => {
-                if (typeof setting.value === 'number' && (typeof draft !== 'number' || Number.isNaN(draft))) {
-                  toast.error(`Enter a valid number for ${humanizeKey(setting.key)}`)
+                if (
+                  typeof setting.value === 'number' &&
+                  (typeof draft !== 'number' || Number.isNaN(draft))
+                ) {
+                  toast.error(
+                    `Enter a valid number for ${humanizeKey(setting.key)}`
+                  )
                   return
                 }
                 onSave(draft)
@@ -424,7 +452,9 @@ function VillageBighaRow({
   return (
     <tr className="border-b border-border/50 last:border-0 hover:bg-muted/20 transition-colors">
       <td className="p-3.5 font-medium text-foreground">{village.name}</td>
-      <td className="p-3.5 text-xs text-muted-foreground">{village.district}</td>
+      <td className="p-3.5 text-xs text-muted-foreground">
+        {village.district}
+      </td>
       <td className="p-3.5">
         {editing ? (
           <div className="inline-flex items-center rounded-lg border border-primary/40 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-primary/15">
@@ -449,7 +479,9 @@ function VillageBighaRow({
             </span>
           </span>
         ) : (
-          <span className="text-xs text-muted-foreground">0.2500 ac (Indore default)</span>
+          <span className="text-xs text-muted-foreground">
+            0.2500 ac (Indore default)
+          </span>
         )}
       </td>
       <td className="p-3.5 text-right whitespace-nowrap">
@@ -500,7 +532,12 @@ export default function SettingsPage() {
   const [search, setSearch] = useState('')
   const [savingKey, setSavingKey] = useState<string | null>(null)
 
-  const { data: settingsResp, isLoading, error, refetch } = useQuery({
+  const {
+    data: settingsResp,
+    isLoading,
+    error,
+    refetch,
+  } = useQuery({
     queryKey: ['settings'],
     queryFn: () => apiJson<{ results: SettingRow[] }>('/api/v1/settings'),
   })
@@ -513,7 +550,8 @@ export default function SettingsPage() {
 
   const { data: auditResp, isLoading: aLoading } = useQuery({
     queryKey: ['audit-log'],
-    queryFn: () => apiJson<{ results: AuditRow[] }>('/api/v1/audit-log?page_size=50'),
+    queryFn: () =>
+      apiJson<{ results: AuditRow[] }>('/api/v1/audit-log?page_size=50'),
     enabled: tab === 'audit',
   })
 
@@ -545,7 +583,10 @@ export default function SettingsPage() {
     onError: (err) => toast.error(getErrorMessage(err)),
   })
 
-  const allSettings = useMemo(() => settingsResp?.results || [], [settingsResp?.results])
+  const allSettings = useMemo(
+    () => settingsResp?.results || [],
+    [settingsResp?.results]
+  )
   const filteredSettings = useMemo(() => {
     const q = search.trim().toLowerCase()
     if (!q) return allSettings
@@ -553,7 +594,7 @@ export default function SettingsPage() {
       (s) =>
         s.key.toLowerCase().includes(q) ||
         humanizeKey(s.key).toLowerCase().includes(q) ||
-        s.description.toLowerCase().includes(q),
+        s.description.toLowerCase().includes(q)
     )
   }, [allSettings, search])
 
@@ -561,7 +602,9 @@ export default function SettingsPage() {
     const byKey = new Map(filteredSettings.map((s) => [s.key, s]))
     const used = new Set<string>()
     const groups = SETTING_GROUPS.map((meta) => {
-      const items = meta.keys.map((k) => byKey.get(k)).filter((x): x is SettingRow => Boolean(x))
+      const items = meta.keys
+        .map((k) => byKey.get(k))
+        .filter((x): x is SettingRow => Boolean(x))
       items.forEach((item) => used.add(item.key))
       return { meta, items }
     }).filter((g) => g.items.length > 0)
@@ -586,7 +629,8 @@ export default function SettingsPage() {
     const q = search.trim().toLowerCase()
     if (!q) return villages
     return villages.filter(
-      (v) => v.name.toLowerCase().includes(q) || v.district.toLowerCase().includes(q),
+      (v) =>
+        v.name.toLowerCase().includes(q) || v.district.toLowerCase().includes(q)
     )
   }, [villages, search])
 
@@ -599,7 +643,7 @@ export default function SettingsPage() {
         (a.actor_name || 'system').toLowerCase().includes(q) ||
         a.action.toLowerCase().includes(q) ||
         a.entity.toLowerCase().includes(q) ||
-        a.reason.toLowerCase().includes(q),
+        a.reason.toLowerCase().includes(q)
     )
   }, [auditResp?.results, search])
 
@@ -610,11 +654,13 @@ export default function SettingsPage() {
         subtitle="Owner-only governance: edit operational rules inline, override village bigha factors, and review the immutable audit trail."
         actions={
           <div className="inline-flex rounded-full bg-white border border-border p-1 shadow-sm">
-            {([
-              ['settings', 'Config'],
-              ['villages', 'Bigha Factors'],
-              ['audit', 'Audit Log'],
-            ] as const).map(([key, label]) => (
+            {(
+              [
+                ['settings', 'Config'],
+                ['villages', 'Bigha Factors'],
+                ['audit', 'Audit Log'],
+              ] as const
+            ).map(([key, label]) => (
               <button
                 key={key}
                 type="button"
@@ -672,8 +718,12 @@ export default function SettingsPage() {
                     <Icon size={18} />
                   </div>
                   <div>
-                    <h2 className="text-sm font-semibold text-primary">{meta.title}</h2>
-                    <p className="text-xs text-muted-foreground">{meta.subtitle}</p>
+                    <h2 className="text-sm font-semibold text-primary">
+                      {meta.title}
+                    </h2>
+                    <p className="text-xs text-muted-foreground">
+                      {meta.subtitle}
+                    </p>
                   </div>
                 </div>
                 <div className="divide-y divide-border/60">
@@ -682,7 +732,9 @@ export default function SettingsPage() {
                       key={s.key}
                       setting={s}
                       isSaving={updateMutation.isPending && savingKey === s.key}
-                      onSave={(value) => updateMutation.mutate({ key: s.key, value })}
+                      onSave={(value) =>
+                        updateMutation.mutate({ key: s.key, value })
+                      }
                     />
                   ))}
                 </div>
@@ -704,13 +756,20 @@ export default function SettingsPage() {
               <MapPin size={18} />
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-primary">Per-Village Bigha Conversion</h2>
+              <h2 className="text-sm font-semibold text-primary">
+                Per-Village Bigha Conversion
+              </h2>
               <p className="text-xs text-muted-foreground">
-                Indore placeholder default is 0.2500 acres per bigha. Edit inline to override per village.
+                Indore placeholder default is 0.2500 acres per bigha. Edit
+                inline to override per village.
               </p>
             </div>
           </div>
-          {vLoading && <div className="p-6"><LoadingCard label="Loading villages..." /></div>}
+          {vLoading && (
+            <div className="p-6">
+              <LoadingCard label="Loading villages..." />
+            </div>
+          )}
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -727,12 +786,17 @@ export default function SettingsPage() {
                     key={v.id}
                     village={v}
                     isSaving={villageMutation.isPending}
-                    onSave={(bigha_acres) => villageMutation.mutate({ id: v.id, bigha_acres })}
+                    onSave={(bigha_acres) =>
+                      villageMutation.mutate({ id: v.id, bigha_acres })
+                    }
                   />
                 ))}
                 {!vLoading && filteredVillages.length === 0 && (
                   <tr>
-                    <td colSpan={4} className="p-8 text-center text-sm text-muted-foreground">
+                    <td
+                      colSpan={4}
+                      className="p-8 text-center text-sm text-muted-foreground"
+                    >
                       No villages found.
                     </td>
                   </tr>
@@ -750,13 +814,20 @@ export default function SettingsPage() {
               <History size={18} />
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-primary">Immutable Audit Trail</h2>
+              <h2 className="text-sm font-semibold text-primary">
+                Immutable Audit Trail
+              </h2>
               <p className="text-xs text-muted-foreground">
-                Protected by PostgreSQL trigger — updates and deletes are blocked at the database level.
+                Protected by PostgreSQL trigger — updates and deletes are
+                blocked at the database level.
               </p>
             </div>
           </div>
-          {aLoading && <div className="p-6"><LoadingCard label="Loading audit log..." /></div>}
+          {aLoading && (
+            <div className="p-6">
+              <LoadingCard label="Loading audit log..." />
+            </div>
+          )}
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -770,7 +841,10 @@ export default function SettingsPage() {
               </thead>
               <tbody>
                 {auditRows.map((a) => (
-                  <tr key={a.id} className="border-b border-border/50 last:border-0 hover:bg-muted/20">
+                  <tr
+                    key={a.id}
+                    className="border-b border-border/50 last:border-0 hover:bg-muted/20"
+                  >
                     <td className="p-3.5 text-xs text-muted-foreground whitespace-nowrap">
                       {formatIstDateTime(a.at)}
                     </td>
@@ -784,14 +858,21 @@ export default function SettingsPage() {
                     </td>
                     <td className="p-3.5 text-xs">
                       <span className="font-medium">{a.entity}</span>{' '}
-                      <span className="text-muted-foreground">#{a.entity_id}</span>
+                      <span className="text-muted-foreground">
+                        #{a.entity_id}
+                      </span>
                     </td>
-                    <td className="p-3.5 text-xs text-muted-foreground">{a.reason || '—'}</td>
+                    <td className="p-3.5 text-xs text-muted-foreground">
+                      {a.reason || '—'}
+                    </td>
                   </tr>
                 ))}
                 {!aLoading && auditRows.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="p-8 text-center text-sm text-muted-foreground">
+                    <td
+                      colSpan={5}
+                      className="p-8 text-center text-sm text-muted-foreground"
+                    >
                       No audit entries found.
                     </td>
                   </tr>

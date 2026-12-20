@@ -62,7 +62,10 @@ export default function QueuePage() {
       const qs = service ? `?service=${encodeURIComponent(service)}` : ''
       const response = await fetch(`/api/v1/queue${qs}`)
       if (!response.ok) throw new Error('Failed to fetch queue')
-      return (await response.json()) as { results: PublicQueueItem[]; count: number }
+      return (await response.json()) as {
+        results: PublicQueueItem[]
+        count: number
+      }
     },
     refetchInterval: 10000,
   })
@@ -72,7 +75,10 @@ export default function QueuePage() {
     queryFn: async () => {
       const response = await fetch('/api/v1/queue/log')
       if (!response.ok) throw new Error('Failed to fetch queue log')
-      return (await response.json()) as { results: QueueOverrideLog[]; count: number }
+      return (await response.json()) as {
+        results: QueueOverrideLog[]
+        count: number
+      }
     },
     refetchInterval: 30000,
   })
@@ -93,11 +99,16 @@ export default function QueuePage() {
               Fair Queue
             </h1>
             <p className="text-base sm:text-lg text-foreground">
-              निष्पक्ष कतार · Live booking order (phones &amp; full names hidden for privacy)
+              निष्पक्ष कतार · Live booking order (phones &amp; full names hidden
+              for privacy)
             </p>
             {lastUpdated && (
               <p className="text-xs text-foreground/80 mt-2">
-                Last updated: {lastUpdated.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata' })} IST
+                Last updated:{' '}
+                {lastUpdated.toLocaleTimeString('en-IN', {
+                  timeZone: 'Asia/Kolkata',
+                })}{' '}
+                IST
               </p>
             )}
           </div>
@@ -109,7 +120,11 @@ export default function QueuePage() {
           </Link>
         </div>
 
-        <div className="flex flex-wrap gap-2 mb-6" role="tablist" aria-label="Filter by service">
+        <div
+          className="flex flex-wrap gap-2 mb-6"
+          role="tablist"
+          aria-label="Filter by service"
+        >
           {SERVICE_FILTERS.map((f) => (
             <button
               key={f.code || 'all'}
@@ -140,7 +155,9 @@ export default function QueuePage() {
             <div className="bg-destructive/10 border border-destructive text-destructive px-6 py-4 rounded-xl flex items-center justify-between gap-4">
               <div>
                 <p className="font-medium">Error loading queue</p>
-                <p className="text-sm mt-0.5">Please check your connection and try again.</p>
+                <p className="text-sm mt-0.5">
+                  Please check your connection and try again.
+                </p>
               </div>
               <button
                 type="button"
@@ -172,21 +189,27 @@ export default function QueuePage() {
                 </div>
 
                 <div className="flex-shrink-0 min-w-[64px]">
-                  <div className="text-[11px] text-muted-foreground uppercase">Token</div>
+                  <div className="text-[11px] text-muted-foreground uppercase">
+                    Token
+                  </div>
                   <div className="text-xl font-display font-bold text-primary">
                     #{item.token_no}
                   </div>
                 </div>
 
                 <div className="flex-1 min-w-[140px]">
-                  <div className="font-semibold text-foreground truncate">{item.first_name}</div>
+                  <div className="font-semibold text-foreground truncate">
+                    {item.first_name}
+                  </div>
                   <div className="text-sm text-muted-foreground truncate">
                     {item.village} · {item.service?.name || item.service?.code}
                   </div>
                 </div>
 
                 <div className="text-left sm:text-right min-w-[130px]">
-                  <div className="text-[11px] text-muted-foreground uppercase">Window / ETA</div>
+                  <div className="text-[11px] text-muted-foreground uppercase">
+                    Window / ETA
+                  </div>
                   <div className="text-sm font-semibold text-primary">
                     {formatIst(item.estimated_start || item.window_start_local)}
                   </div>
@@ -224,7 +247,9 @@ export default function QueuePage() {
                   className="flex flex-wrap justify-between gap-2 border-b border-border/60 pb-2 last:border-0"
                 >
                   <div>
-                    <span className="font-semibold">Token #{entry.booking_token_no}</span>{' '}
+                    <span className="font-semibold">
+                      Token #{entry.booking_token_no}
+                    </span>{' '}
                     <span className="text-muted-foreground">
                       Tier {entry.from_tier} → {entry.to_tier} · {entry.reason}
                     </span>
@@ -239,7 +264,10 @@ export default function QueuePage() {
         )}
 
         <div className="mt-10 py-6 border-t border-primary/20 text-center text-xs text-foreground/80">
-          <p>Total active in queue: {items.length} · Auto-refreshes every 10 seconds</p>
+          <p>
+            Total active in queue: {items.length} · Auto-refreshes every 10
+            seconds
+          </p>
         </div>
       </div>
     </div>

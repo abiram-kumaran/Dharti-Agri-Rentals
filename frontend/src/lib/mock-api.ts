@@ -1,6 +1,13 @@
 // @ts-expect-error msw types
 import { setupWorker, http, HttpResponse } from 'msw'
-import type { User, AuthResponse, HealthResponse, QueueItem, Booking, BookingCreateResponse } from './api-types'
+import type {
+  User,
+  AuthResponse,
+  HealthResponse,
+  QueueItem,
+  Booking,
+  BookingCreateResponse,
+} from './api-types'
 
 // Mock data
 const mockUsers: Record<string, { password: string; user: User }> = {
@@ -101,7 +108,7 @@ export const handlers = [
 
   // Login
   http.post('/api/v1/auth/login', async ({ request }) => {
-    const body = await request.json() as { phone: string; password: string }
+    const body = (await request.json()) as { phone: string; password: string }
     const mockUser = mockUsers[body.phone]
 
     if (!mockUser || mockUser.password !== body.password) {

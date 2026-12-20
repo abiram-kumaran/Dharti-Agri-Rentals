@@ -38,44 +38,155 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
-  { path: '/app', icon: LayoutDashboard, label: 'Dashboard', exact: true, roles: ['OWNER', 'MANAGER'] },
-  { path: '/app/intake', icon: Inbox, label: 'Intake', roles: ['OWNER', 'MANAGER'] },
-  { path: '/app/bookings', icon: BookOpen, label: 'Bookings', roles: ['OWNER', 'MANAGER'] },
-  { path: '/app/schedule', icon: Calendar, label: 'Schedule', roles: ['OWNER', 'MANAGER'] },
-  { path: '/app/farmers', icon: Users, label: 'Farmers', roles: ['OWNER', 'MANAGER'] },
-  { path: '/app/employees', icon: UserCog, label: 'Employee', roles: ['OWNER', 'MANAGER'] },
-  { path: '/app/fleet', icon: Truck, label: 'Fleet', roles: ['OWNER', 'MANAGER', 'MECHANIC'] },
-  { path: '/app/fuel', icon: Fuel, label: 'Fuel', roles: ['OWNER', 'MANAGER', 'MECHANIC'] },
+  {
+    path: '/app',
+    icon: LayoutDashboard,
+    label: 'Dashboard',
+    exact: true,
+    roles: ['OWNER', 'MANAGER'],
+  },
+  {
+    path: '/app/intake',
+    icon: Inbox,
+    label: 'Intake',
+    roles: ['OWNER', 'MANAGER'],
+  },
+  {
+    path: '/app/bookings',
+    icon: BookOpen,
+    label: 'Bookings',
+    roles: ['OWNER', 'MANAGER'],
+  },
+  {
+    path: '/app/schedule',
+    icon: Calendar,
+    label: 'Schedule',
+    roles: ['OWNER', 'MANAGER'],
+  },
+  {
+    path: '/app/farmers',
+    icon: Users,
+    label: 'Farmers',
+    roles: ['OWNER', 'MANAGER'],
+  },
+  {
+    path: '/app/employees',
+    icon: UserCog,
+    label: 'Employee',
+    roles: ['OWNER', 'MANAGER'],
+  },
+  {
+    path: '/app/fleet',
+    icon: Truck,
+    label: 'Fleet',
+    roles: ['OWNER', 'MANAGER', 'MECHANIC'],
+  },
+  {
+    path: '/app/fuel',
+    icon: Fuel,
+    label: 'Fuel',
+    roles: ['OWNER', 'MANAGER', 'MECHANIC'],
+  },
   { path: '/app/jobs', icon: Zap, label: 'Jobs', roles: ['OWNER', 'MANAGER'] },
-  { path: '/app/tools', icon: SprayCan, label: 'Tools', roles: ['OWNER', 'MANAGER', 'MECHANIC'] },
-  { path: '/app/maintenance', icon: Wrench, label: 'Maintenance', roles: ['OWNER', 'MANAGER', 'MECHANIC'] },
-  { path: '/app/notifications', icon: Bell, label: 'Notifications', roles: ['OWNER', 'MANAGER', 'MECHANIC'] },
-  { path: '/app/billing', icon: DollarSign, label: 'Billing', roles: ['OWNER', 'MANAGER'] },
-  { path: '/app/messages', icon: MessageSquare, label: 'Messages', roles: ['OWNER', 'MANAGER'] },
-  { path: '/app/planner', icon: CalendarRange, label: 'Planner', roles: ['OWNER', 'MANAGER'], flag: 'FEATURE_CAPACITY_PLANNER' },
-  { path: '/app/fairness', icon: Scale, label: 'Fairness', roles: ['OWNER', 'MANAGER'], flag: 'FEATURE_FAIRNESS_LEDGER' },
-  { path: '/app/replan', icon: CloudRain, label: 'Re-plan', roles: ['OWNER', 'MANAGER'], flag: 'FEATURE_REPLAN' },
-  { path: '/app/area-ledger', icon: Ruler, label: 'Area Ledger', roles: ['OWNER', 'MANAGER'], flag: 'FEATURE_AREA_LEDGER' },
-  { path: '/app/odoo-export', icon: Download, label: 'Odoo Export', roles: ['OWNER', 'MANAGER'], flag: 'FEATURE_ODOO_EXPORT' },
-  { path: '/app/settings', icon: Settings, label: 'Settings', roles: ['OWNER'] },
+  {
+    path: '/app/tools',
+    icon: SprayCan,
+    label: 'Tools',
+    roles: ['OWNER', 'MANAGER', 'MECHANIC'],
+  },
+  {
+    path: '/app/maintenance',
+    icon: Wrench,
+    label: 'Maintenance',
+    roles: ['OWNER', 'MANAGER', 'MECHANIC'],
+  },
+  {
+    path: '/app/notifications',
+    icon: Bell,
+    label: 'Notifications',
+    roles: ['OWNER', 'MANAGER', 'MECHANIC'],
+  },
+  {
+    path: '/app/billing',
+    icon: DollarSign,
+    label: 'Billing',
+    roles: ['OWNER', 'MANAGER'],
+  },
+  {
+    path: '/app/messages',
+    icon: MessageSquare,
+    label: 'Messages',
+    roles: ['OWNER', 'MANAGER'],
+  },
+  {
+    path: '/app/planner',
+    icon: CalendarRange,
+    label: 'Planner',
+    roles: ['OWNER', 'MANAGER'],
+    flag: 'FEATURE_CAPACITY_PLANNER',
+  },
+  {
+    path: '/app/fairness',
+    icon: Scale,
+    label: 'Fairness',
+    roles: ['OWNER', 'MANAGER'],
+    flag: 'FEATURE_FAIRNESS_LEDGER',
+  },
+  {
+    path: '/app/replan',
+    icon: CloudRain,
+    label: 'Re-plan',
+    roles: ['OWNER', 'MANAGER'],
+    flag: 'FEATURE_REPLAN',
+  },
+  {
+    path: '/app/area-ledger',
+    icon: Ruler,
+    label: 'Area Ledger',
+    roles: ['OWNER', 'MANAGER'],
+    flag: 'FEATURE_AREA_LEDGER',
+  },
+  {
+    path: '/app/odoo-export',
+    icon: Download,
+    label: 'Odoo Export',
+    roles: ['OWNER', 'MANAGER'],
+    flag: 'FEATURE_ODOO_EXPORT',
+  },
+  {
+    path: '/app/settings',
+    icon: Settings,
+    label: 'Settings',
+    roles: ['OWNER'],
+  },
 ]
 
-export default function StaffNavigation({ mobile = false }: { mobile?: boolean }) {
+export default function StaffNavigation({
+  mobile = false,
+}: {
+  mobile?: boolean
+}) {
   const location = useLocation()
   const { logout, user } = useAuth()
   const { flags } = useFeatureFlags()
   const hasInbox =
-    user?.role === 'OWNER' || user?.role === 'MANAGER' || user?.role === 'MECHANIC'
+    user?.role === 'OWNER' ||
+    user?.role === 'MANAGER' ||
+    user?.role === 'MECHANIC'
   const { data: notifBadge } = useQuery({
     queryKey: ['notifications-badge', user?.id],
-    queryFn: () => apiJson<{ unread_count: number }>('/api/v1/notifications/me?status=PENDING'),
+    queryFn: () =>
+      apiJson<{ unread_count: number }>(
+        '/api/v1/notifications/me?status=PENDING'
+      ),
     enabled: hasInbox,
     refetchInterval: 15_000,
   })
   const unreadAlerts = hasInbox ? (notifBadge?.unread_count ?? 0) : 0
 
   const isRestricted =
-    user?.employment_status === 'SUSPENDED' || user?.employment_status === 'TERMINATED'
+    user?.employment_status === 'SUSPENDED' ||
+    user?.employment_status === 'TERMINATED'
 
   const visibleItems = navItems.filter((item) => {
     if (!user || !item.roles.includes(user.role)) return false
@@ -88,7 +199,10 @@ export default function StaffNavigation({ mobile = false }: { mobile?: boolean }
 
   if (mobile) {
     return (
-      <nav aria-label="Primary mobile navigation" className="flex overflow-x-auto px-2 py-2 gap-1">
+      <nav
+        aria-label="Primary mobile navigation"
+        className="flex overflow-x-auto px-2 py-2 gap-1"
+      >
         {visibleItems.map((item) => {
           const isActive = isItemActive(item.path, item.exact)
           const Icon = item.icon
@@ -122,7 +236,10 @@ export default function StaffNavigation({ mobile = false }: { mobile?: boolean }
   }
 
   return (
-    <nav aria-label="Primary sidebar navigation" className="flex flex-col items-center py-4 gap-1 h-full overflow-y-auto">
+    <nav
+      aria-label="Primary sidebar navigation"
+      className="flex flex-col items-center py-4 gap-1 h-full overflow-y-auto"
+    >
       {visibleItems.map((item) => {
         const isActive = isItemActive(item.path, item.exact)
         const Icon = item.icon

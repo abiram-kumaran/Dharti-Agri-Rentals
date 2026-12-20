@@ -1,5 +1,9 @@
 import { describe, it, expect, vi } from 'vitest'
-import { mapApiErrorToFormErrors, getErrorMessage, isErrorCode } from '../error-mapper'
+import {
+  mapApiErrorToFormErrors,
+  getErrorMessage,
+  isErrorCode,
+} from '../error-mapper'
 import { ApiError } from '../api-types'
 
 describe('error-mapper', () => {
@@ -89,7 +93,9 @@ describe('error-mapper', () => {
     })
 
     it('should handle string errors', () => {
-      expect(getErrorMessage('Something went wrong')).toBe('Something went wrong')
+      expect(getErrorMessage('Something went wrong')).toBe(
+        'Something went wrong'
+      )
     })
   })
 

@@ -35,14 +35,17 @@ export default function MessagesPage() {
     queryKey: ['outbox', statusFilter],
     queryFn: () =>
       apiJson<{ count: number; results: OutboxRow[] }>(
-        `/api/v1/outbox?page_size=50${statusFilter ? `&status=${statusFilter}` : ''}`,
+        `/api/v1/outbox?page_size=50${statusFilter ? `&status=${statusFilter}` : ''}`
       ),
     refetchInterval: 10000,
   })
 
   const markSentMutation = useMutation({
     mutationFn: (id: number) =>
-      apiJson(`/api/v1/outbox/${id}/mark-sent`, { method: 'POST', body: JSON.stringify({}) }),
+      apiJson(`/api/v1/outbox/${id}/mark-sent`, {
+        method: 'POST',
+        body: JSON.stringify({}),
+      }),
     onSuccess: () => {
       toast.success('Marked as sent')
       void qc.invalidateQueries({ queryKey: ['outbox'] })
@@ -52,7 +55,10 @@ export default function MessagesPage() {
 
   const retryMutation = useMutation({
     mutationFn: (id: number) =>
-      apiJson(`/api/v1/outbox/${id}/retry`, { method: 'POST', body: JSON.stringify({}) }),
+      apiJson(`/api/v1/outbox/${id}/retry`, {
+        method: 'POST',
+        body: JSON.stringify({}),
+      }),
     onSuccess: () => {
       toast.success('Re-queued for worker retry')
       void qc.invalidateQueries({ queryKey: ['outbox'] })
@@ -94,14 +100,18 @@ export default function MessagesPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {rows.map((m) => (
-          <div key={m.message_id} className="bg-white rounded-2xl border border-border p-4 flex flex-col gap-3 shadow-soft">
+          <div
+            key={m.message_id}
+            className="bg-white rounded-2xl border border-border p-4 flex flex-col gap-3 shadow-soft"
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <span className="font-semibold text-sm text-foreground">
                   {m.farmer?.name || 'Farmer'} · {m.phone}
                 </span>
                 <div className="text-[11px] text-muted-foreground">
-                  {m.template_code} · Attempts: {m.attempts} · {formatIstDateTime(m.created_at)}
+                  {m.template_code} · Attempts: {m.attempts} ·{' '}
+                  {formatIstDateTime(m.created_at)}
                 </div>
               </div>
               <StatusChip status={m.status} />
@@ -147,4 +157,3 @@ export default function MessagesPage() {
     </div>
   )
 }
-

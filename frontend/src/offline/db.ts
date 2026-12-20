@@ -31,4 +31,3 @@ class DhartiOperatorDB extends Dexie {
 }
 
 export const opDb = new DhartiOperatorDB()
-

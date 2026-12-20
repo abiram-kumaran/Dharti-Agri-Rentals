@@ -55,7 +55,7 @@ export default function SeasonPlannerPage() {
     queryKey: ['planning-capacity', machineType],
     queryFn: () =>
       apiJson<CapacityResp>(
-        `/api/v1/planning/capacity${machineType ? `?machine_type=${encodeURIComponent(machineType)}` : ''}`,
+        `/api/v1/planning/capacity${machineType ? `?machine_type=${encodeURIComponent(machineType)}` : ''}`
       ),
   })
   const batching = useQuery({
@@ -72,7 +72,8 @@ export default function SeasonPlannerPage() {
             Season <span className="italic">Planner</span>
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Forward machine-hour demand vs fleet capacity and read-only village batching suggestions.
+            Forward machine-hour demand vs fleet capacity and read-only village
+            batching suggestions.
           </p>
         </div>
         <select
@@ -93,7 +94,8 @@ export default function SeasonPlannerPage() {
         <div className="rounded-xl border border-amber-300 bg-[#FFF2BA] px-4 py-3 text-sm text-[#0F3C65] flex gap-2">
           <AlertTriangle size={18} className="flex-shrink-0 mt-0.5" />
           <span>
-            <strong>Placeholder forecast:</strong> {capacity.data.assumptions_note}
+            <strong>Placeholder forecast:</strong>{' '}
+            {capacity.data.assumptions_note}
           </span>
         </div>
       )}
@@ -105,7 +107,9 @@ export default function SeasonPlannerPage() {
       )}
 
       <div className="bg-white rounded-2xl border shadow-sm overflow-hidden">
-        <div className="px-5 py-4 border-b font-medium text-primary">Weekly Capacity Heatmap</div>
+        <div className="px-5 py-4 border-b font-medium text-primary">
+          Weekly Capacity Heatmap
+        </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-muted/50 text-left text-xs uppercase text-muted-foreground">
@@ -122,7 +126,10 @@ export default function SeasonPlannerPage() {
             <tbody className="divide-y">
               {capacity.isLoading && (
                 <tr>
-                  <td colSpan={7} className="px-4 py-6 text-center text-muted-foreground">
+                  <td
+                    colSpan={7}
+                    className="px-4 py-6 text-center text-muted-foreground"
+                  >
                     Loading forecast...
                   </td>
                 </tr>
@@ -147,7 +154,9 @@ export default function SeasonPlannerPage() {
                     </span>
                   </td>
                   <td className="px-4 py-3 text-xs text-muted-foreground">
-                    {w.active_windows.length ? w.active_windows.join(', ') : '—'}
+                    {w.active_windows.length
+                      ? w.active_windows.join(', ')
+                      : '—'}
                   </td>
                 </tr>
               ))}
@@ -159,24 +168,30 @@ export default function SeasonPlannerPage() {
       <div className="bg-white rounded-2xl border shadow-sm p-5 space-y-3">
         <h2 className="font-medium text-primary flex items-center gap-2">
           <Layers size={18} />
-          Village Batching Suggestions <span className="text-xs text-muted-foreground">(read-only)</span>
+          Village Batching Suggestions{' '}
+          <span className="text-xs text-muted-foreground">(read-only)</span>
         </h2>
         {batching.data?.suggestions.length ? (
           <div className="space-y-2">
             {batching.data.suggestions.map((s, idx) => (
-              <div key={`${s.village}-${s.day}-${idx}`} className="rounded-xl border bg-muted/20 p-3 text-sm">
+              <div
+                key={`${s.village}-${s.day}-${idx}`}
+                className="rounded-xl border bg-muted/20 p-3 text-sm"
+              >
                 <div className="font-medium text-primary">{s.suggestion}</div>
                 <div className="text-xs text-muted-foreground mt-1">
-                  Tokens: {s.tokens.map((t) => `#${t}`).join(', ')} · Total: {s.total_acres} acres
+                  Tokens: {s.tokens.map((t) => `#${t}`).join(', ')} · Total:{' '}
+                  {s.total_acres} acres
                 </div>
               </div>
             ))}
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground">No multi-booking village clusters found in the next 30 days.</p>
+          <p className="text-sm text-muted-foreground">
+            No multi-booking village clusters found in the next 30 days.
+          </p>
         )}
       </div>
     </div>
   )
 }
-

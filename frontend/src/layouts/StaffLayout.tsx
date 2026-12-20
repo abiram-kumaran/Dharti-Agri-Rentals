@@ -12,7 +12,8 @@ export default function StaffLayout() {
   }
 
   const isRestricted =
-    user?.employment_status === 'SUSPENDED' || user?.employment_status === 'TERMINATED'
+    user?.employment_status === 'SUSPENDED' ||
+    user?.employment_status === 'TERMINATED'
   const isTerminated = user?.employment_status === 'TERMINATED'
 
   return (
@@ -63,7 +64,8 @@ export default function StaffLayout() {
               <strong>
                 {isTerminated ? 'Account Terminated:' : 'Account Suspended:'}
               </strong>{' '}
-              {user?.status_reason || 'Only your Notifications tab is accessible until reinstated.'}{' '}
+              {user?.status_reason ||
+                'Only your Notifications tab is accessible until reinstated.'}{' '}
               <span className="opacity-80">
                 All other tabs are locked until you are reactivated.
               </span>
