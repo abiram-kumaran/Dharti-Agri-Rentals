@@ -227,6 +227,13 @@ def schedule_board(
             "work_end": a.work_period.upper.isoformat(),
             "blocked_start": a.blocked_period.lower.isoformat(),
             "blocked_end": a.blocked_period.upper.isoformat(),
+            "travel_time_minutes": int(
+                (
+                    (a.blocked_period.upper - a.work_period.upper).total_seconds()
+                    + (a.work_period.lower - a.blocked_period.lower).total_seconds()
+                )
+                / 60
+            ),
             "cancel_reason": a.cancel_reason,
         }
         for a in qs
